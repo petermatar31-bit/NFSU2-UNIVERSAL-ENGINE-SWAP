@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="Browser demo of the Need for Speed: Underground 2 Engine Swap prototype."
+    >
+    <title>Engine Swap — NFSU2</title>
+    <link rel="stylesheet" href="./engine-swap.css">
+  </head>
+  <body>
+    <main class="acs-demo">
+      <header class="acs-demo-header">
+        <p class="acs-demo-kicker">Need for Speed: Underground 2</p>
+        <h1>Engine Swap</h1>
+        <p>Choose an engine for the BMW M3 E46 and compare its reference stats.</p>
+      </header>
+
+      <div id="engine-swap-menu"></div>
+
+      <p class="acs-demo-disclaimer">
+        Browser demo only. Engine selections are saved in this browser and do
+        not modify the game.
+      </p>
+    </main>
+
+    <script type="module">
+      import { mountEngineSwapMenu } from "./engine-swap-menu.js";
+
+      mountEngineSwapMenu(
+        document.querySelector("#engine-swap-menu"),
+        "BMW_M3_E46"
+      );
+    </script>
+  </body>
+</html>

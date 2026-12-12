@@ -151,19 +151,20 @@ function drawCity(viewWidth, viewHeight) {
   context.fillStyle = land;
   context.fillRect(-player.x, -player.y, WORLD_WIDTH, WORLD_HEIGHT);
 
-  context.fillStyle = night ? "#101c27" : "#618b9a";
+  const sea = context.createLinearGradient(-player.x, 0, 315 - player.x, 0);
+  sea.addColorStop(0, night ? "#081a2b" : "#376e83");
+  sea.addColorStop(1, night ? "#15364a" : "#83a9a7");
+  context.fillStyle = sea;
   context.fillRect(-player.x, -player.y, 315, WORLD_HEIGHT);
-  context.fillStyle = night ? "#273746" : "#85a7a5";
+  context.fillStyle = night ? "rgba(98,185,203,.22)" : "rgba(210,235,219,.28)";
   for (let y = -player.y; y < WORLD_HEIGHT - player.y; y += 84) {
-    context.globalAlpha = 0.23;
     context.fillRect(-player.x, y + Math.sin(y / 54) * 12, 300, 2);
   }
-  context.globalAlpha = 1;
 
   const [firstX, lastX] = visibleRange(player.x, viewWidth, GRID);
   const [firstY, lastY] = visibleRange(player.y, viewHeight, GRID);
   const buildingColors = night
-    ? ["#343b3c", "#41413b", "#343b45", "#45403a"]
+    ? ["#29343c", "#35363a", "#2c3742", "#3b3634"]
     : ["#b5a589", "#c5b69a", "#aa9d85", "#c1ad8e"];
 
   for (let gx = Math.max(0, firstX); gx < Math.min(10, lastX); gx++) {
@@ -172,27 +173,50 @@ function drawCity(viewWidth, viewHeight) {
       const y = gy * GRID + ROAD_WIDTH / 2 + 20;
       const width = GRID - ROAD_WIDTH - 40;
       const height = GRID - ROAD_WIDTH - 40;
-      context.fillStyle = night ? "#756d58" : "#91846d";
-      context.fillRect(x - player.x, y - player.y, width, height);
-      context.fillStyle = buildingColors[(gx * 3 + gy * 5) % buildingColors.length];
-      roundedRect(context, x + 12 - player.x, y + 10 - player.y, width - 24, height - 24, 5);
+      const screenX = x - player.x;
+      const screenY = y - player.y;
+      context.fillStyle = night ? "#131b20" : "#776e60";
+      roundedRect(context, screenX - 3, screenY + 5, width + 6, height + 6, 8);
       context.fill();
-      context.fillStyle = night ? "#ba9b57" : "#d4c6a9";
-      const bx = x + 34 + ((gx * 29 + gy * 13) % 60);
-      const by = y + 26 + ((gx * 7 + gy * 31) % 52);
-      context.fillRect(bx - player.x, by - player.y, width * 0.42, height * 0.38);
+      context.fillStyle = night ? "#3d4241" : "#91846d";
+      roundedRect(context, screenX, screenY, width, height, 7);
+      context.fill();
+      context.fillStyle = buildingColors[(gx * 3 + gy * 5) % buildingColors.length];
+      roundedRect(context, screenX + 10, screenY + 9, width - 20, height - 21, 5);
+      context.fill();
+      context.fillStyle = night ? "rgba(12,21,26,.42)" : "rgba(79,70,58,.12)";
+      context.fillRect(screenX + 16, screenY + 15, width - 32, 2);
+      const roofX = screenX + 28 + ((gx * 29 + gy * 13) % 45);
+      const roofY = screenY + 25 + ((gx * 7 + gy * 31) % 38);
+      context.fillStyle = night ? "#59605d" : "#d4c6a9";
+      context.fillRect(roofX, roofY, width * 0.36, height * 0.3);
+      context.fillStyle = night ? "#303b3e" : "#9c927d";
+      context.fillRect(roofX + 7, roofY + 6, width * 0.36 - 14, height * 0.3 - 12);
       if (night) {
-        context.fillStyle = "rgba(255,196,93,.7)";
-        for (let wx = 0; wx < 3; wx++) {
-          for (let wy = 0; wy < 2; wy++) {
-            context.fillRect(bx + 8 + wx * 21 - player.x, by + 7 + wy * 20 - player.y, 5, 5);
+        context.fillStyle = "rgba(255,190,103,.82)";
+        for (let wx = 0; wx < 4; wx++) {
+          for (let wy = 0; wy < 3; wy++) {
+            if ((gx * 7 + gy * 11 + wx * 3 + wy) % 4 !== 0) continue;
+            context.fillRect(screenX + 23 + wx * 42, screenY + 26 + wy * 42, 8, 10);
           }
         }
+      }
+      if ((gx + gy) % 3 === 0) {
+        const planterX = screenX + width - 32;
+        const planterY = screenY + height - 28;
+        context.fillStyle = night ? "#263a36" : "#5c7051";
+        context.beginPath();
+        context.arc(planterX, planterY, 12, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = night ? "#45634d" : "#82915e";
+        context.beginPath();
+        context.arc(planterX - 3, planterY - 3, 7, 0, Math.PI * 2);
+        context.fill();
       }
     }
   }
 
-  context.fillStyle = night ? "#272d30" : "#686866";
+  context.fillStyle = night ? "#191f24" : "#686866";
   for (let gx = Math.max(0, firstX); gx <= Math.min(10, lastX); gx++) {
     const x = gx * GRID;
     context.fillRect(x - ROAD_WIDTH / 2 - player.x, -player.y, ROAD_WIDTH, WORLD_HEIGHT);
@@ -202,13 +226,13 @@ function drawCity(viewWidth, viewHeight) {
     context.fillRect(-player.x, y - ROAD_WIDTH / 2 - player.y, WORLD_WIDTH, ROAD_WIDTH);
   }
 
-  context.fillStyle = night ? "rgba(208,190,126,.38)" : "rgba(244,224,174,.7)";
+  context.fillStyle = night ? "rgba(240,170,93,.72)" : "rgba(244,224,174,.75)";
   const lineStartX = Math.max(0, firstX) * GRID;
   const lineEndX = Math.min(10, lastX) * GRID;
   for (let gy = Math.max(0, firstY); gy <= Math.min(9, lastY); gy++) {
     const y = gy * GRID;
     for (let x = lineStartX; x < lineEndX; x += 68) {
-      context.fillRect(x - player.x, y - player.y - 2, 34, 3);
+      context.fillRect(x - player.x, y - player.y - 1, 28, 2);
     }
   }
   const lineStartY = Math.max(0, firstY) * GRID;
@@ -216,8 +240,29 @@ function drawCity(viewWidth, viewHeight) {
   for (let gx = Math.max(0, firstX); gx <= Math.min(10, lastX); gx++) {
     const x = gx * GRID;
     for (let y = lineStartY; y < lineEndY; y += 68) {
-      context.fillRect(x - player.x - 2, y - player.y, 3, 34);
+      context.fillRect(x - player.x - 1, y - player.y, 2, 28);
     }
+  }
+
+  context.strokeStyle = night ? "rgba(107,191,213,.55)" : "rgba(232,226,204,.68)";
+  context.lineWidth = 2;
+  for (let gx = Math.max(0, firstX); gx <= Math.min(10, lastX); gx++) {
+    const x = gx * GRID - player.x;
+    context.beginPath();
+    context.moveTo(x - ROAD_WIDTH / 2 + 5, -player.y);
+    context.lineTo(x - ROAD_WIDTH / 2 + 5, WORLD_HEIGHT - player.y);
+    context.moveTo(x + ROAD_WIDTH / 2 - 5, -player.y);
+    context.lineTo(x + ROAD_WIDTH / 2 - 5, WORLD_HEIGHT - player.y);
+    context.stroke();
+  }
+  for (let gy = Math.max(0, firstY); gy <= Math.min(9, lastY); gy++) {
+    const y = gy * GRID - player.y;
+    context.beginPath();
+    context.moveTo(-player.x, y - ROAD_WIDTH / 2 + 5);
+    context.lineTo(WORLD_WIDTH - player.x, y - ROAD_WIDTH / 2 + 5);
+    context.moveTo(-player.x, y + ROAD_WIDTH / 2 - 5);
+    context.lineTo(WORLD_WIDTH - player.x, y + ROAD_WIDTH / 2 - 5);
+    context.stroke();
   }
 
   context.fillStyle = night ? "#f2bd66" : "#f2e4c4";
@@ -244,42 +289,96 @@ function drawCar(x, y, angle, color, isPlayer = false) {
   context.save();
   context.translate(x - player.x, y - player.y);
   context.rotate(angle);
+  if (isPlayer) {
+    context.shadowColor = settings.night ? "rgba(40,190,255,.8)" : "rgba(0,0,0,.4)";
+    context.shadowBlur = settings.night ? 18 : 8;
+    context.fillStyle = settings.night ? "rgba(40,190,255,.22)" : "rgba(0,0,0,.25)";
+    context.beginPath();
+    context.ellipse(0, 2, 34, 19, 0, 0, Math.PI * 2);
+    context.fill();
+    context.shadowBlur = 0;
+  }
   if (isPlayer && settings.night) {
-    const light = context.createRadialGradient(28, 0, 2, 110, 0, 130);
-    light.addColorStop(0, "rgba(255,239,178,.26)");
-    light.addColorStop(1, "rgba(255,239,178,0)");
+    const light = context.createLinearGradient(22, 0, 168, 0);
+    light.addColorStop(0, "rgba(255,233,172,.2)");
+    light.addColorStop(1, "rgba(255,233,172,0)");
     context.fillStyle = light;
     context.beginPath();
-    context.moveTo(12, -14);
-    context.lineTo(140, -76);
-    context.lineTo(140, 76);
-    context.lineTo(12, 14);
+    context.moveTo(18, -8);
+    context.lineTo(170, -66);
+    context.lineTo(170, 66);
+    context.lineTo(18, 8);
+    context.closePath();
     context.fill();
   }
   context.fillStyle = "rgba(0,0,0,.4)";
-  roundedRect(context, -21, -11, 48, 25, 7);
+  roundedRect(context, -25, -13, 54, 29, 9);
   context.fill();
-  context.fillStyle = "#15191d";
+  context.fillStyle = "#11171b";
   for (const wheelX of [-13, 14]) {
-    context.fillRect(wheelX - 4, -15, 9, 4);
-    context.fillRect(wheelX - 4, 12, 9, 4);
+    roundedRect(context, wheelX - 5, -16, 11, 5, 2);
+    context.fill();
+    roundedRect(context, wheelX - 5, 11, 11, 5, 2);
+    context.fill();
   }
+  context.fillStyle = "rgba(255,255,255,.16)";
+  context.beginPath();
+  context.moveTo(22, -7);
+  context.lineTo(27, -4);
+  context.lineTo(27, 4);
+  context.lineTo(22, 7);
+  context.fill();
   context.fillStyle = color;
-  roundedRect(context, -24, -10, 48, 20, 7);
+  context.beginPath();
+  context.moveTo(-25, -7);
+  context.quadraticCurveTo(-23, -12, -15, -12);
+  context.lineTo(13, -11);
+  context.quadraticCurveTo(23, -10, 27, -5);
+  context.lineTo(29, 0);
+  context.lineTo(27, 5);
+  context.quadraticCurveTo(23, 10, 13, 11);
+  context.lineTo(-15, 12);
+  context.quadraticCurveTo(-23, 12, -25, 7);
+  context.closePath();
   context.fill();
-  context.fillStyle = isPlayer ? "rgba(7,20,30,.82)" : "rgba(15,26,34,.76)";
-  roundedRect(context, -10, -7, 18, 14, 4);
+  context.strokeStyle = "rgba(255,255,255,.48)";
+  context.lineWidth = 1;
+  context.stroke();
+  context.fillStyle = isPlayer ? "rgba(8,24,36,.94)" : "rgba(15,26,34,.82)";
+  context.beginPath();
+  context.moveTo(-12, -8);
+  context.lineTo(7, -8);
+  context.lineTo(16, -5);
+  context.lineTo(17, 5);
+  context.lineTo(7, 8);
+  context.lineTo(-12, 8);
+  context.lineTo(-15, 4);
+  context.lineTo(-15, -4);
+  context.closePath();
   context.fill();
-  context.fillStyle = "#d6e8ed";
-  context.fillRect(15, -7, 4, 4);
-  context.fillRect(15, 3, 4, 4);
-  context.fillStyle = "#f14d4d";
-  context.fillRect(-21, -7, 3, 4);
-  context.fillRect(-21, 3, 3, 4);
+  context.fillStyle = "rgba(210,238,245,.5)";
+  context.fillRect(-10, -6, 14, 1);
+  context.fillRect(-10, 5, 14, 1);
+  context.fillStyle = color;
+  context.fillRect(-2, -10, 2, 20);
   if (isPlayer) {
-    context.fillStyle = "#d9efff";
-    context.fillRect(22, -4, 2, 8);
+    context.fillStyle = "#15191d";
+    context.fillRect(-21, -12, 3, 24);
   }
+  context.fillStyle = "#d6e8ed";
+  context.shadowColor = "#b5efff";
+  context.shadowBlur = settings.night ? 10 : 2;
+  roundedRect(context, 23, -7, 4, 4, 2);
+  context.fill();
+  roundedRect(context, 23, 3, 4, 4, 2);
+  context.fill();
+  context.shadowBlur = 0;
+  context.fillStyle = "#ff504f";
+  context.shadowColor = "#ff3b48";
+  context.shadowBlur = settings.night ? 9 : 0;
+  context.fillRect(-24, -7, 3, 4);
+  context.fillRect(-24, 3, 3, 4);
+  context.shadowBlur = 0;
   context.restore();
 }
 
@@ -289,6 +388,21 @@ function drawTrafficCar(car) {
 
 function drawPlayerCar() {
   drawCar(player.x, player.y, player.angle, settings.paint, true);
+}
+
+function drawAtmosphere(width, height) {
+  const gradient = context.createRadialGradient(
+    width / 2,
+    height / 2,
+    Math.min(width, height) * 0.18,
+    width / 2,
+    height / 2,
+    Math.max(width, height) * 0.72
+  );
+  gradient.addColorStop(0, "rgba(4,8,15,0)");
+  gradient.addColorStop(1, settings.night ? "rgba(4,8,15,.5)" : "rgba(36,31,24,.2)");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, width, height);
 }
 
 function onRoad(x, y) {
@@ -345,15 +459,12 @@ function frame(time) {
   context.translate(width / 2, height / 2);
   drawCity(width, height);
   context.restore();
+  drawAtmosphere(width, height);
   if (lastFrame) update((time - lastFrame) / 1000);
   lastFrame = time;
   updateHud();
   if (soundPreview) soundPreview.setRpm(900 + Math.min(Math.abs(player.speed) * 16, 5800));
   requestAnimationFrame(frame);
-  window.setTimeout(() => {
-    loadingScreen.classList.add("is-done");
-    loadingScreen.setAttribute("aria-hidden", "true");
-  }, 1800);
 }
 
 function openPanel(type) {
@@ -438,13 +549,13 @@ function renderPerformancePanel() {
 
 function renderGraphicsPanel() {
   panelContent.innerHTML = `
-    <p class="panel-intro">Choose the visual quality for your device. Higher quality uses more graphics power.</p>
+    <p class="panel-intro">Choose the visual quality for your device. Every setting is free; Cinematic uses a sharper canvas.</p>
     <div class="choice-list">${QUALITY.map((quality, index) => `
       <button class="choice-button${settings.quality === quality ? " selected" : ""}" type="button" data-quality="${quality}">
-        <span><strong>${quality}</strong><small>${["Longer battery life", "Recommended for most devices", "Sharper canvas rendering"][index]}</small></span>
+        <span><strong>${quality}</strong><small>${["Lower resolution for smoother play", "Recommended for most devices", "Sharper canvas rendering"][index]}</small></span>
         <b>${settings.quality === quality ? "✓" : "›"}</b>
       </button>`).join("")}</div>
-    <p class="fine-print">This lightweight 2D prototype scales to your screen; a 3D game engine and art assets would be needed for production-grade realistic 3D graphics.</p>
+    <p class="fine-print">The city and car are drawn with original canvas artwork, so no paid graphics pack is required. This is a stylized 2D game, not a 3D simulator.</p>
   `;
   panelContent.querySelectorAll("[data-quality]").forEach(button => button.addEventListener("click", () => {
     settings.quality = button.dataset.quality;
@@ -554,3 +665,7 @@ window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
 updateHud();
 requestAnimationFrame(frame);
+window.setTimeout(() => {
+  loadingScreen.classList.add("is-done");
+  loadingScreen.setAttribute("aria-hidden", "true");
+}, 1800);

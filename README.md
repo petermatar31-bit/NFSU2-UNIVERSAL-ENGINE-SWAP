@@ -17,8 +17,8 @@ use the on-screen steering, brake, and accelerator buttons.
 ## Prototype features
 
 - Free-drive mode with moving traffic, a coast-side city grid, and day/night.
-- An original vector-drawn car with paint selection and a selector for the
-  repository's 29-car reference roster.
+- An original vector-drawn car and city with night lighting, detailed streets,
+  waterfront color, and paint selection for the repository's 29-car roster.
 - Performance, graphics, and body-shop panels.
 - Engine swaps and three upgrade stages using the existing engine-swap
   controller and performance-shop modules.
@@ -26,11 +26,10 @@ use the on-screen steering, brake, and accelerator buttons.
 - Engine selection, upgrades, paint, traffic, and display settings saved in
   browser storage.
 
-This is a lightweight 2D prototype, not a geographically accurate Lebanon map
-or a 3D racing game. The city layout and vehicle art are original placeholders;
+This is a lightweight, stylized 2D prototype, not a geographically accurate
+Lebanon map or a 3D racing game. All scene artwork is original canvas drawing;
 the existing car roster is reference data and is not accompanied by game models
-or textures;
-production-quality 3D graphics, additional vehicles, and a detailed map would
-need original game assets and a 3D engine. Engine specifications in the
-catalogue are approximate reference values. No commercial game files or
+or textures. Production-quality 3D graphics, additional vehicles, and a detailed
+map would need original game assets and a 3D engine. Engine specifications in
+the catalogue are approximate reference values. No commercial game files or
 extracted game assets are included.

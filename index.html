@@ -4,112 +4,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#080b10">
-
+  <meta name="theme-color" content="#080d16">
   <title>NEED FOR SPEED FOREVER</title>
 
-  <style>
-    * {
-      box-sizing: border-box;
-    }
+  <link rel="stylesheet" href="./street-game.css">
 
-    html, body {
-      margin: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #080b10;
-      color: white;
-      font-family: Arial, sans-serif;
-    }
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=DM+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
 
-    body {
-      display: flex;
-      flex-direction: column;
-    }
-
-    #game-container {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #080b10;
-    }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      outline: none;
-    }
-
-    #loading-screen {
-      position: absolute;
-      inset: 0;
-      z-index: 10;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background: #080b10;
-      text-align: center;
-      transition: opacity 0.5s ease;
-    }
-
-    #loading-screen h1 {
-      margin: 0;
-      padding: 0 15px;
-      color: #ffffff;
-      font-size: clamp(28px, 7vw, 64px);
-      font-weight: 900;
-      letter-spacing: 3px;
-      text-shadow: 0 0 18px #087cff;
-    }
-
-    #loading-screen p {
-      color: #8da5bd;
-      font-size: 12px;
-      letter-spacing: 5px;
-      margin-top: 15px;
-    }
-
-    #loading-bar {
-      width: 180px;
-      height: 3px;
-      margin-top: 25px;
-      background: #263342;
-      overflow: hidden;
-    }
-
-    #loading-progress {
-      width: 35%;
-      height: 100%;
-      background: #087cff;
-      animation: loading 2s infinite ease-in-out;
-    }
-
-    @keyframes loading {
-      0% { transform: translateX(-100%); }
-      100% { transform: translateX(300%); }
-    }
-
-    #error-message {
-      display: none;
-      position: absolute;
-      z-index: 20;
-      left: 15px;
-      right: 15px;
-      bottom: 20px;
-      padding: 12px;
-      background: #301414;
-      border: 1px solid #a33;
-      color: white;
-      font-size: 13px;
-      text-align: center;
-    }
-  </style>
-
-  <!-- Three.js import map -->
   <script type="importmap">
   {
     "imports": {
@@ -120,45 +23,127 @@
 </head>
 
 <body>
-  <main id="game-container">
+  <main class="game-shell">
 
-    <div id="loading-screen">
-      <h1>NEED FOR SPEED</h1>
-      <h1>FOREVER</h1>
-      <p>STREET RACING EXPERIENCE</p>
+    <canvas id="city"></canvas>
 
-      <div id="loading-bar">
-        <div id="loading-progress"></div>
+    <section class="loading-screen" id="loading-screen">
+      <div class="loading-vignette"></div>
+      <div class="loading-content">
+        <div class="loading-kicker">
+          <span class="loading-dot"></span>
+          STREET RACING EXPERIENCE
+        </div>
+        <h1>NEED FOR SPEED <span>FOREVER</span></h1>
+        <p class="loading-subtitle">WELCOME TO THE STREETS</p>
+        <div class="loading-progress"><span></span></div>
+        <div class="loading-footer">
+          <span>LOADING GAME</span>
+          <strong>PLEASE WAIT</strong>
+        </div>
       </div>
+    </section>
+
+    <header class="topbar">
+      <a class="wordmark" href="#">
+        <span class="wordmark-mark">NF</span>
+        <span>
+          <strong>NEED FOR SPEED</strong>
+          <small>FOREVER</small>
+        </span>
+      </a>
+
+      <div class="top-actions">
+        <button class="top-button" id="time-toggle">DAY</button>
+        <button class="top-button" id="traffic-toggle">TRAFFIC ON</button>
+        <button class="top-button icon-button" id="sound-toggle" aria-label="Start engine sound">♫</button>
+      </div>
+    </header>
+
+    <section class="driver-card">
+      <div class="driver-title">
+        <span class="live-dot"></span>
+        STREET SESSION
+        <span class="district">BAYVIEW</span>
+      </div>
+
+      <div class="speed-row">
+        <strong id="speed">000</strong>
+        <span>KM/H</span>
+      </div>
+
+      <div class="car-label">
+        <span id="car-name">Nissan 350Z</span>
+        <span id="engine-label">ENGINE</span>
+      </div>
+
+      <div class="power-track">
+        <span id="power-meter"></span>
+      </div>
+
+      <div class="wallet-row">
+        <span>CREDITS</span>
+        <strong id="credits">0</strong>
+      </div>
+    </section>
+
+    <nav class="shop-dock">
+      <button class="shop-button" data-panel="performance">
+        <span class="shop-icon">⚙</span>
+        <span>PERFORMANCE<small>Engines and upgrades</small></span>
+      </button>
+
+      <button class="shop-button" data-panel="graphics">
+        <span class="shop-icon">▧</span>
+        <span>GRAPHICS<small>Visual quality settings</small></span>
+      </button>
+
+      <button class="shop-button" data-panel="body">
+        <span class="shop-icon">◈</span>
+        <span>BODY SHOP<small>Paint and appearance</small></span>
+      </button>
+    </nav>
+
+    <section class="shop-panel" id="shop-panel" hidden>
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow" id="panel-eyebrow">TUNE YOUR BUILD</p>
+          <h1 id="panel-title">Performance shop</h1>
+        </div>
+        <button class="close-button" id="close-panel" aria-label="Close">×</button>
+      </div>
+
+      <div id="panel-content"></div>
+      <p class="panel-status" id="panel-status"></p>
+    </section>
+
+    <div class="map-chip">
+      <span class="map-pin">●</span>
+      BAYVIEW CITY · FREE ROAM
     </div>
 
-    <div id="error-message">
-      The game could not load. Check your internet connection and game files.
+    <div class="toast" id="toast"></div>
+
+    <p class="controls-hint">
+      <span>WASD</span> / ARROW KEYS TO DRIVE
+    </p>
+
+    <p class="game-footer">NEED FOR SPEED FOREVER</p>
+
+    <div class="touch-controls">
+      <div class="steering-controls">
+        <button data-control="left" aria-label="Steer left">←</button>
+        <button data-control="right" aria-label="Steer right">→</button>
+      </div>
+
+      <div class="pedal-controls">
+        <button data-control="brake">BRAKE</button>
+        <button data-control="accelerate">GAS</button>
+      </div>
     </div>
 
   </main>
 
   <script type="module" src="./street-game.js"></script>
-
-  <script>
-    window.addEventListener("load", function () {
-      setTimeout(function () {
-        const loading = document.getElementById("loading-screen");
-
-        if (loading) {
-          loading.style.opacity = "0";
-
-          setTimeout(function () {
-            loading.style.display = "none";
-          }, 500);
-        }
-      }, 2500);
-    });
-
-    window.addEventListener("error", function () {
-      const error = document.getElementById("error-message");
-      if (error) error.style.display = "block";
-    });
-  </script>
 </body>
 </html>

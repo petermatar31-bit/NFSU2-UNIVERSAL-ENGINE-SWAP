@@ -1,9 +1,11 @@
-name: Deploy browser demo to GitHub Pages
+
+name: Deploy NEED FOR SPEED FOREVER
 
 on:
   push:
     branches:
       - main
+
   workflow_dispatch:
 
 permissions:
@@ -17,21 +19,25 @@ concurrency:
 
 jobs:
   deploy:
+    name: Build and publish game
+    runs-on: ubuntu-latest
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+
     steps:
-      - name: Check out repository
+      - name: Download game files
         uses: actions/checkout@v4
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
-      - name: Upload site files
+
+      - name: Upload game
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
-      - name: Deploy to GitHub Pages
+
+      - name: Publish NEED FOR SPEED FOREVER
         id: deployment
         uses: actions/deploy-pages@v4

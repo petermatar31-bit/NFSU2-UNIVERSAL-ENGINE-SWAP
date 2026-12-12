@@ -1,7 +1,8 @@
 # Midnight Beirut — Street Run
 
-A free, original browser driving prototype with a fictional Beirut-inspired
-city grid. It runs on desktop and mobile browsers without a game download.
+A free, original 3D browser driving prototype with a fictional Beirut-inspired
+city grid and a third-person chase camera. It runs on desktop and mobile
+browsers without a game download.
 
 ## Play
 
@@ -16,9 +17,10 @@ use the on-screen steering, brake, and accelerator buttons.
 
 ## Prototype features
 
-- Free-drive mode with moving traffic, a coast-side city grid, and day/night.
-- An original vector-drawn car and city with night lighting, detailed streets,
-  waterfront color, and paint selection for the repository's 29-car roster.
+- Third-person 3D free drive with moving traffic, a coast-side city grid, and
+  day/night lighting.
+- Original procedural 3D cars and city blocks with night lighting, detailed
+  streets, a coast-side environment, and paint selection for the 29-car roster.
 - Performance, graphics, and body-shop panels.
 - Engine swaps and three upgrade stages using the existing engine-swap
   controller and performance-shop modules.
@@ -26,10 +28,9 @@ use the on-screen steering, brake, and accelerator buttons.
 - Engine selection, upgrades, paint, traffic, and display settings saved in
   browser storage.
 
-This is a lightweight, stylized 2D prototype, not a geographically accurate
-Lebanon map or a 3D racing game. All scene artwork is original canvas drawing;
-the existing car roster is reference data and is not accompanied by game models
-or textures. Production-quality 3D graphics, additional vehicles, and a detailed
-map would need original game assets and a 3D engine. Engine specifications in
-the catalogue are approximate reference values. No commercial game files or
-extracted game assets are included.
+This is a lightweight, stylized 3D prototype, not a geographically accurate
+Lebanon map or a production-scale racing game. Scene models are original
+procedural geometry; the existing car roster is reference data and is not
+accompanied by game models or textures. Three.js is bundled locally under its
+MIT license. Engine specifications in the catalogue are approximate reference
+values. No commercial game files or extracted game assets are included.

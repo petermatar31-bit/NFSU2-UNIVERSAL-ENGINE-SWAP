@@ -15,7 +15,7 @@
       <header class="acs-demo-header">
         <p class="acs-demo-kicker">Need for Speed: Underground 2</p>
         <h1>Engine Swap</h1>
-        <p>Choose an engine for the BMW M3 E46 and compare its reference stats.</p>
+        <p>Swap engines across the NFSU2 car roster, preview synthesized engine audio, and install engine packages.</p>
       </header>
 
       <div id="engine-swap-menu"></div>
@@ -29,10 +29,7 @@
     <script type="module">
       import { mountEngineSwapMenu } from "./engine-swap-menu.js";
 
-      mountEngineSwapMenu(
-        document.querySelector("#engine-swap-menu"),
-        "BMW_M3_E46"
-      );
+      mountEngineSwapMenu(document.querySelector("#engine-swap-menu"), "NISSAN_350Z");
     </script>
   </body>
 </html>

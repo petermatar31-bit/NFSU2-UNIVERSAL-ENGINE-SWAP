@@ -1,0 +1,353 @@
+diff --git a/link.sh b/link.sh
+index c0501eb..5c3e324 100755
+--- a/link.sh
++++ b/link.sh
+@@ -22,7 +22,7 @@ LDOPT="${LDOPT} -mmacosx-version-min=$MINOS"
+ WHICH="${1:-both}"
+ case "$WHICH" in both|orig|hd) ;; *) echo "usage: ./link.sh [orig|hd]"; exit 1 ;; esac
+
+-CSRC="mem dispatch genexec heap watchdog win32 win32_ext com debug features res fileio overrides d3dx_hle vsemu enhance perflog autotest lifecycle widescreen framerate dinput_pad dikeys keyboard dinput_kbd career intro oracle drifttest discord roam roam_core roam_bsd roam_game mprace mpcredit horn hornmenu optslider tonemenu radio powerunits drift carsfx racehorn racenet racecars winsock online netrace net_vlan module modheap headlights language sms sponsors lobbyclick olfilter tunegraph dyno menusize regional garage sndlead carshadow carpaint hiddenraces visualrep hqvinyls whine carspot walls travel movie photo look savegame uniques catchup showoff quickrace cameras vinylcat vinylpacks modpacks specialties lightkey plates plate_image trafficcars shownames hudbank engage gpsdistance stance"
++CSRC="mem dispatch genexec heap watchdog win32 win32_ext com debug features res fileio overrides d3dx_hle vsemu enhance perflog autotest lifecycle widescreen framerate dinput_pad dikeys keyboard dinput_kbd career intro oracle drifttest discord roam roam_core roam_bsd roam_game mprace mpcredit horn hornmenu optslider tonemenu radio powerunits engine_swap drift carsfx racehorn racenet racecars winsock online netrace net_vlan module modheap headlights language sms sponsors lobbyclick olfilter tunegraph dyno menusize regional garage sndlead carshadow carpaint hiddenraces visualrep hqvinyls whine carspot walls travel movie photo look savegame uniques catchup showoff quickrace cameras vinylcat vinylpacks modpacks specialties lightkey plates plate_image trafficcars shownames hudbank engage gpsdistance stance"
+ CSRC="$CSRC splitscreen coop damage_none"   # damage_none: the crash damage is the browser build's (damage.c)
+ MSRC="metal audio bundle gamepad keyboard_mac fpscounter texrep"
+ # Unicorn 2.1.4 (native arm64, x86 target only) for the two test builds,
+@@ -91,6 +91,7 @@ if [ "$WHICH" != hd ]; then
+   clang -O1 -ffp-contract=off -mmacosx-version-min=$MINOS -Iruntime -o out/roam_unit tests/roam_unit.c runtime/roam_core.c runtime/roam_bsd.c
+   clang -O2 -ffp-contract=off -mmacosx-version-min=$MINOS -Iruntime -o out/roam_fakepeer tests/roam_fakepeer.c runtime/roam_core.c runtime/roam_bsd.c
+   clang -O2 -ffp-contract=off -mmacosx-version-min=$MINOS -Iruntime -o out/roam_recv tests/roam_recv.c runtime/roam_core.c runtime/roam_bsd.c
++  clang -O1 -Iruntime -o out/engine_swap_unit tests/engine_swap_unit.c
+   # ASIPEER=1: also out/nfsu2_asipeer, a "virtual Windows friend" (the Windows
+   # plugin out/win/dbg/NFSU2FreeRoam.asi under Unicorn, runtime/roam_asipeer.c;
+   # test tooling) and the plugin's tests (tests/asi_harness.c,
+diff --git a/run.sh b/run.sh
+index 6d16f66..d373525 100755
+--- a/run.sh
++++ b/run.sh
+@@ -99,7 +99,7 @@ case "$MODE" in
+             SAMPLE=1 ALARM="${ALARM:-30}" exec "$BIN" "$EXE" ;;
+   trace)    echo "D3D9 call trace"
+             COMTRACE=1 ALARM="${ALARM:-20}" exec "$BIN" "$EXE" ;;
+-  test)     "$ROOT/out/isatest" && "$ROOT/out/nfsu2_all" "$EXE" && "$ROOT/out/roam_unit" || exit 1
++  test)     "$ROOT/out/isatest" && "$ROOT/out/nfsu2_all" "$EXE" && "$ROOT/out/roam_unit" && "$ROOT/out/engine_swap_unit" || exit 1
+             # Winsock HLE: loopback (in the loopback-only sandbox) and the virtual LAN hub
+             if [ -x "$ROOT/out/net_harness" ]; then
+               SB=""; [ -x /usr/bin/sandbox-exec ] && SB="/usr/bin/sandbox-exec -f $ROOT/tests/net/loopback-only.sb"
+diff --git a/runtime/engine_swap.c b/runtime/engine_swap.c
+new file mode 100644
+index 0000000..10cda96
+--- /dev/null
++++ b/runtime/engine_swap.c
+@@ -0,0 +1,178 @@
++/* engine_swap.c -- opt-in per-car engine swaps for the browser port.
++ *
++ * Set engine_swaps in settings.ini to comma-separated TARGET:SOURCE pairs,
++ * for example SUPRA:SKYLINE,350Z:RX7. The game's own performance builder
++ * keeps the target chassis and applies its normal engine upgrades to the
++ * donor's RPM and torque curve. The donor's existing sound mapping is used
++ * at every performance stage; no sound assets are added or generated.
++ */
++#include "cpu.h"
++#include "game.h"
++#include "guest.h"
++#include "setting.h"
++#include <stdio.h>
++#include <string.h>
++
++void sub_00459240_orig(CPU *c);
++void sub_005b4dc0_orig(CPU *c);
++
++#define PLAYER_TYPES 31u
++#define SWAP_MAX     PLAYER_TYPES
++#define SWAP_NAME    32u
++
++typedef struct {
++    char target[SWAP_NAME], source[SWAP_NAME];
++    int target_type, source_type;
++    uint32_t engine[11];
++} EngineSwap;
++
++static EngineSwap g_swaps[SWAP_MAX];
++static unsigned g_nswaps;
++static int g_loaded, g_types_resolved, g_types_applied;
++
++static int name_char(char c){
++    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
++           (c >= '0' && c <= '9') || c == '_';
++}
++static char upper(char c){ return c >= 'a' && c <= 'z' ? (char)(c - 'a' + 'A') : c; }
++static int parse_name(const char **p, char out[SWAP_NAME]){
++    unsigned n = 0;
++    while (name_char(**p)){
++        if (n + 1 >= SWAP_NAME) return 0;
++        out[n++] = upper(*(*p)++);
++    }
++    out[n] = 0;
++    return n != 0;
++}
++static void skip_space(const char **p){ while (**p == ' ' || **p == '\t') (*p)++; }
++static int take(const char **p, char ch){
++    if (**p != ch) return 0;
++    (*p)++;
++    return 1;
++}
++
++static void load_config(void){
++    if (g_loaded) return;
++    g_loaded = 1;
++    const char *p = ENVC("NFSU2_ENGINE_SWAPS");
++    if (!p || !*p) return;
++    while (*p){
++        skip_space(&p);
++        EngineSwap s = { .target_type = -1, .source_type = -1 };
++        if (!parse_name(&p, s.target) || !take(&p, ':') ||
++            !parse_name(&p, s.source)){
++            fprintf(stderr, "[engine-swap] invalid entry in NFSU2_ENGINE_SWAPS near '%.24s'\n", p);
++            while (*p && *p != ',') p++;
++            if (*p == ',') p++;
++            continue;
++        }
++        skip_space(&p);
++        if (*p && *p != ','){
++            fprintf(stderr, "[engine-swap] unexpected text in NFSU2_ENGINE_SWAPS near '%.24s'\n", p);
++            while (*p && *p != ',') p++;
++        } else if (g_nswaps == SWAP_MAX){
++            fprintf(stderr, "[engine-swap] at most %u swaps are supported\n", SWAP_MAX);
++        } else {
++            int duplicate = 0;
++            for (unsigned i = 0; i < g_nswaps; i++)
++                if (!strcmp(g_swaps[i].target, s.target)) duplicate = 1;
++            if (duplicate) fprintf(stderr, "[engine-swap] duplicate target %s ignored\n", s.target);
++            else g_swaps[g_nswaps++] = s;
++        }
++        if (*p == ',') p++;
++        else if (*p) break;
++    }
++}
++
++static int type_name(uint32_t type, char out[SWAP_NAME]){
++    uint32_t types = guest_rd32(G_CARTYPES);
++    if (!types || type >= PLAYER_TYPES ||
++        !guest_ok_bytes(types + type * CARTYPE_SIZE, CARTYPE_SIZE)) return 0;
++    uint32_t at = types + type * CARTYPE_SIZE;
++    unsigned n = 0;
++    while (n + 1 < SWAP_NAME && MR8(at + n)){
++        char ch = (char)MR8(at + n);
++        if (!name_char(ch)) return 0;
++        out[n++] = upper(ch);
++    }
++    out[n] = 0;
++    return n != 0;
++}
++
++static int resolve_types(void){
++    load_config();
++    if (!g_nswaps) return 0;
++    if (g_types_resolved) return 1;
++    uint32_t types = guest_rd32(G_CARTYPES);
++    if (!types || !guest_ok_bytes(types, PLAYER_TYPES * CARTYPE_SIZE)) return 0;
++    for (unsigned i = 0; i < g_nswaps; i++){
++        EngineSwap *s = &g_swaps[i];
++        s->target_type = s->source_type = -1;
++        for (uint32_t t = 0; t < PLAYER_TYPES; t++){
++            char name[SWAP_NAME];
++            if (!type_name(t, name)) return 0;
++            if (!strcmp(name, s->target)) s->target_type = (int)t;
++            if (!strcmp(name, s->source)) s->source_type = (int)t;
++        }
++        if (s->target_type < 0 || s->source_type < 0){
++            fprintf(stderr, "[engine-swap] %s:%s names an unknown player car; entry ignored\n", s->target, s->source);
++            s->target_type = s->source_type = -2;
++            continue;
++        }
++        uint32_t src = types + (uint32_t)s->source_type * CARTYPE_SIZE;
++        s->engine[0] = MR32(src + CARTYPE_ENGINE_IDLE_RPM);
++        s->engine[1] = MR32(src + CARTYPE_ENGINE_MAX_RPM);
++        for (unsigned p = 0; p < 9; p++)
++            s->engine[p + 2] = MR32(src + CARTYPE_ENGINE_TORQUE + p * 4u);
++    }
++    g_types_resolved = 1;
++    return 1;
++}
++
++static int source_type(uint32_t target){
++    if (!resolve_types()) return -1;
++    for (unsigned i = 0; i < g_nswaps; i++)
++        if (g_swaps[i].target_type == (int)target) return g_swaps[i].source_type;
++    return -1;
++}
++
++static void apply_engine_data(void){
++    if (g_types_applied || !resolve_types()) return;
++    uint32_t types = guest_rd32(G_CARTYPES);
++    if (!types || !guest_ok_bytes(types, PLAYER_TYPES * CARTYPE_SIZE)) return;
++    for (unsigned i = 0; i < g_nswaps; i++){
++        EngineSwap *s = &g_swaps[i];
++        if (s->target_type < 0 || s->source_type < 0) continue;
++        uint32_t dst = types + (uint32_t)s->target_type * CARTYPE_SIZE;
++        if (!guest_ok_bytes(dst + CARTYPE_ENGINE_IDLE_RPM, 4u) ||
++            !guest_ok_bytes(dst + CARTYPE_ENGINE_MAX_RPM, 4u) ||
++            !guest_ok_bytes(dst + CARTYPE_ENGINE_TORQUE, 9u * 4u)) continue;
++        MR32(dst + CARTYPE_ENGINE_IDLE_RPM) = s->engine[0];
++        MR32(dst + CARTYPE_ENGINE_MAX_RPM) = s->engine[1];
++        for (unsigned p = 0; p < 9; p++)
++            MR32(dst + CARTYPE_ENGINE_TORQUE + p * 4u) = s->engine[p + 2];
++        fprintf(stderr, "[engine-swap] %s uses %s engine data and sound mapping\n", s->target, s->source);
++    }
++    g_types_applied = 1;
++}
++
++void engine_swap_install(void){
++    load_config();
++    if (g_nswaps) fprintf(stderr, "[engine-swap] %u configured swap(s); stock behavior is unchanged for other cars\n", g_nswaps);
++}
++
++/* The game's sound-type lookup is also used by its stage-specific sound data. */
++void sub_00459240(CPU *c){
++    uint32_t arg = c->esp + 4u;
++    uint32_t target = MR32(arg);
++    int source = source_type(target);
++    if (source >= 0) MR32(arg) = (uint32_t)source;
++    sub_00459240_orig(c);
++    MR32(arg) = target;
++}
++
++/* Run before the game copies CarTypeInfo into its active performance record. */
++void sub_005b4dc0(CPU *c){
++    apply_engine_data();
++    sub_005b4dc0_orig(c);
++}
+diff --git a/runtime/featurelist.h b/runtime/featurelist.h
+index e0c7c98..e3b8c8f 100644
+--- a/runtime/featurelist.h
++++ b/runtime/featurelist.h
+@@ -33,6 +33,7 @@ void carshadow_install(void);
+ void hornmenu_install(void);
+ void tonemenu_install(void);
+ void powerunits_install(void);
++void engine_swap_install(void);
+
+ /* ---- instruction hooks: 1 when the address is the hook's ------------------- */
+ int splitscreen_hook(CPU *c, uint32_t ip);
+diff --git a/runtime/features.c b/runtime/features.c
+index 83a3588..6aa9e26 100644
+--- a/runtime/features.c
++++ b/runtime/features.c
+@@ -42,6 +42,7 @@ static const struct { const char *name; void (*install)(void); unsigned builds;
+     { "hornmenu",    hornmenu_install,    FT_WEB },   /* the horns' volume (registry HornVolume) */
+     { "tonemenu",    tonemenu_install,    FT_WEB },   /* Exposure and White Level (registry) to the renderer */
+     { "powerunits",  powerunits_install,  FT_WEB },   /* power in bhp or kW (registry PowerUnits), its row's methods */
++    { "engine_swap", engine_swap_install, FT_ALL },   /* opt-in engine RPM/torque and matching stock sound mappings */
+ };
+
+ /* ---- instruction hooks: the first that takes the address ends the chain -- */
+diff --git a/runtime/game.h b/runtime/game.h
+index 2df19fc..336482d 100644
+--- a/runtime/game.h
++++ b/runtime/game.h
+@@ -76,6 +76,9 @@
+                                        * +0xC0 the make, +0xD0 the name's hash */
+ #define CARTYPE_SIZE    0x890u        /* a CarTypeInfo's size */
+ #define CARTYPE_TEXNAME 0x20u         /* ... the name its textures go by ("350Z": CARS/350Z/, 350Z_<texture>) */
++#define CARTYPE_ENGINE_IDLE_RPM 0x300u /* base engine data within CarTypeInfo */
++#define CARTYPE_ENGINE_MAX_RPM  0x308u
++#define CARTYPE_ENGINE_TORQUE   0x310u /* nine base torque-curve points */
+ #define G_CARPARTDB     0x008a2b68u   /* the car part database */
+
+ /* ---- textures ------------------------------------------------------------ */
+diff --git a/tests/engine_swap_unit.c b/tests/engine_swap_unit.c
+new file mode 100644
+index 0000000..7aa3aa3
+--- /dev/null
++++ b/tests/engine_swap_unit.c
+@@ -0,0 +1,78 @@
++#include <assert.h>
++#include <stdint.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++
++#include "../runtime/engine_swap.c"
++
++#define MEM_SIZE 0x1000000u
++#define TYPE_BASE 0x00100000u
++#define STACK_BASE 0x00200000u
++
++uint8_t *g_mem;
++uint8_t g_cbits[1u << 15];
++static unsigned g_build_calls;
++
++void sub_00459240_orig(CPU *c){ c->eax = MR32(c->esp + 4u) + 100u; }
++void sub_005b4dc0_orig(CPU *c){ (void)c; g_build_calls++; }
++
++static void car(uint32_t type, const char *name, uint32_t seed){
++    uint32_t at = TYPE_BASE + type * CARTYPE_SIZE;
++    snprintf((char *)g_mem + at, SWAP_NAME, "%s", name);
++    MR32(at + CARTYPE_ENGINE_IDLE_RPM) = seed;
++    MR32(at + CARTYPE_ENGINE_MAX_RPM) = seed + 1u;
++    for (unsigned i = 0; i < 9; i++)
++        MR32(at + CARTYPE_ENGINE_TORQUE + i * 4u) = seed + 2u + i;
++    MR32(at + 0x140u) = seed + 20u;
++}
++
++int main(void){
++    g_mem = calloc(1, MEM_SIZE);
++    assert(g_mem);
++    memset(g_cbits, 0xff, 128u);
++    MR32(G_CARTYPES) = TYPE_BASE;
++    car(0, "SUPRA", 1000u);
++    car(1, "SKYLINE", 2000u);
++    car(2, "350Z", 3000u);
++    car(3, "RX7", 4000u);
++    car(4, "LANCER", 5000u);
++    for (uint32_t t = 5; t < PLAYER_TYPES; t++){
++        char name[SWAP_NAME];
++        snprintf(name, sizeof name, "CAR%02u", t);
++        car(t, name, 5000u + t * 100u);
++    }
++    assert(setenv("NFSU2_ENGINE_SWAPS",
++                  "SUPRA:SKYLINE,SKYLINE:RX7,350Z:RX7,UNKNOWN:RX7,SUPRA:RX7", 1) == 0);
++
++    engine_swap_install();
++    assert(g_nswaps == 4u);
++    char name[SWAP_NAME];
++    assert(guest_rd32(G_CARTYPES) == TYPE_BASE);
++    assert(type_name(0u, name) && !strcmp(name, "SUPRA"));
++    assert(source_type(0u) == 1);
++    assert(source_type(1u) == 3);
++    assert(source_type(2u) == 3);
++    assert(source_type(4u) == -1);
++    assert(source_type(99u) == -1);
++
++    CPU c = {0};
++    c.esp = STACK_BASE;
++    MR32(c.esp + 4u) = 0u;
++    sub_00459240(&c);
++    assert(c.eax == 101u);
++    assert(MR32(c.esp + 4u) == 0u);
++
++    sub_005b4dc0(&c);
++    assert(g_build_calls == 1u);
++    assert(MR32(TYPE_BASE + CARTYPE_ENGINE_IDLE_RPM) == 2000u);
++    assert(MR32(TYPE_BASE + CARTYPE_ENGINE_MAX_RPM) == 2001u);
++    assert(MR32(TYPE_BASE + CARTYPE_ENGINE_TORQUE + 8u * 4u) == 2010u);
++    assert(MR32(TYPE_BASE + CARTYPE_SIZE + CARTYPE_ENGINE_IDLE_RPM) == 4000u);
++    assert(MR32(TYPE_BASE + 0x140u) == 1020u);
++    assert(MR32(TYPE_BASE + 4u * CARTYPE_SIZE + CARTYPE_ENGINE_IDLE_RPM) == 5000u);
++
++    free(g_mem);
++    puts("engine swap: PASS");
++    return 0;
++}
+diff --git a/web/build.sh b/web/build.sh
+index 3801df9..e72804e 100755
+--- a/web/build.sh
++++ b/web/build.sh
+@@ -93,7 +93,7 @@ HDRSUM="$( (cat runtime/cpu.h runtime/splitscreen_mem.h runtime/web/compat/wasm_
+ # browser's virtual-LAN backend (runtime/web/net_lan.c); module.c + modheap.c
+ # load the lifted server.dll; enhance.c holds the graphics options (all off by
+ # default, as on the Mac).
+-RT="mem dispatch genexec heap watchdog win32 win32_ext com debug features res fileio overrides d3dx_hle vsemu oracle autotest lifecycle widescreen framerate dinput_pad dikeys keyboard dinput_kbd career intro drifttest roam roam_core roam_game mprace mpcredit horn hornmenu optslider tonemenu powerunits radio drift carsfx racehorn racenet racecars winsock online netrace module modheap enhance headlights language sms sponsors lobbyclick olfilter tunegraph dyno menusize regional garage sndlead carshadow carpaint hiddenraces visualrep hqvinyls whine carspot walls travel movie photo look savegame uniques catchup showoff quickrace cameras vinylcat vinylpacks modpacks specialties lightkey plates plate_image trafficcars shownames hudbank engage gpsdistance stance"
++RT="mem dispatch genexec heap watchdog win32 win32_ext com debug features res fileio overrides d3dx_hle vsemu oracle autotest lifecycle widescreen framerate dinput_pad dikeys keyboard dinput_kbd career intro drifttest roam roam_core roam_game mprace mpcredit horn hornmenu optslider tonemenu powerunits engine_swap radio drift carsfx racehorn racenet racecars winsock online netrace module modheap enhance headlights language sms sponsors lobbyclick olfilter tunegraph dyno menusize regional garage sndlead carshadow carpaint hiddenraces visualrep hqvinyls whine carspot walls travel movie photo look savegame uniques catchup showoff quickrace cameras vinylcat vinylpacks modpacks specialties lightkey plates plate_image trafficcars shownames hudbank engage gpsdistance stance"
+ RT="$RT splitscreen coop damage"
+ WEB="$(cd runtime/web && ls *.c | sed 's/\.c$//')"
+ pids=""

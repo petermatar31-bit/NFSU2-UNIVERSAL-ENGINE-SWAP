@@ -71,6 +71,12 @@ body {
   width: 100%;
 }
 
+.acs-panel label {
+  margin-top: 12px;
+  color: #ddd;
+  font-size: .92rem;
+}
+
 .acs-panel select,
 .acs-panel button {
   box-sizing: border-box;
@@ -85,6 +91,44 @@ body {
 .acs-panel button {
   background: #333;
   color: white;
+  cursor: pointer;
+}
+
+.acs-panel button:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+
+.acs-panel input[type="range"] {
+  width: 100%;
+  margin: 12px 0 4px;
+  accent-color: #f0a83c;
+}
+
+.acs-section {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #444;
+}
+
+.acs-section h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.acs-section p {
+  margin: 7px 0;
+}
+
+.acs-range-label {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.acs-muted {
+  color: #bbb;
+  font-size: .85rem;
 }
 
 .acs-stats {

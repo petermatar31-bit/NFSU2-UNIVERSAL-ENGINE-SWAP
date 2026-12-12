@@ -11,6 +11,7 @@ import {
   purchaseNextUpgrade
 } from "./performance-shop.js";
 import { createEngineAudioPreview } from "./engine-audio.js";
+import { createStreetRenderer } from "./street-game-3d.js";
 
 const DEFAULT_CAR_ID = "NISSAN_350Z";
 const GRID = 420;
@@ -34,7 +35,6 @@ const SOUND = {
 const SETTINGS_KEY = "midnight-beirut-settings:v1";
 
 const canvas = document.querySelector("#city");
-const context = canvas.getContext("2d");
 const speedElement = document.querySelector("#speed");
 const carNameElement = document.querySelector("#car-name");
 const powerMeter = document.querySelector("#power-meter");
@@ -53,10 +53,12 @@ let settings = readSettings();
 let activePanel = "";
 let soundPreview = null;
 let lastFrame = 0;
+let simulationAccumulator = 0;
 let toastTimer;
 const held = new Set();
-const player = { x: 2180, y: 1700, angle: -Math.PI / 2, speed: 0 };
+const player = { x: 2130, y: 1680, angle: -Math.PI / 2, speed: 0 };
 const traffic = createTraffic();
+const streetRenderer = createStreetRenderer(canvas, traffic);
 
 function readSettings() {
   try {
@@ -125,284 +127,7 @@ function createTraffic() {
 }
 
 function resizeCanvas() {
-  const ratio = window.devicePixelRatio || 1;
-  const quality = settings.quality === "Performance" ? 0.72 : settings.quality === "Cinematic" ? 1.4 : 1;
-  const scale = Math.min(2, ratio * quality);
-  canvas.width = Math.round(canvas.clientWidth * scale);
-  canvas.height = Math.round(canvas.clientHeight * scale);
-  context.setTransform(scale, 0, 0, scale, 0, 0);
-}
-
-function roundedRect(ctx, x, y, width, height, radius) {
-  ctx.beginPath();
-  ctx.roundRect(x, y, width, height, radius);
-}
-
-function visibleRange(center, span, step, padding = 2) {
-  return [
-    Math.max(0, Math.floor((center - span / 2) / step) - padding),
-    Math.min(Math.ceil((WORLD_WIDTH + WORLD_HEIGHT) / step), Math.ceil((center + span / 2) / step) + padding)
-  ];
-}
-
-function drawCity(viewWidth, viewHeight) {
-  const night = settings.night;
-  const land = night ? "#242b2a" : "#c8b99a";
-  context.fillStyle = land;
-  context.fillRect(-player.x, -player.y, WORLD_WIDTH, WORLD_HEIGHT);
-
-  const sea = context.createLinearGradient(-player.x, 0, 315 - player.x, 0);
-  sea.addColorStop(0, night ? "#081a2b" : "#376e83");
-  sea.addColorStop(1, night ? "#15364a" : "#83a9a7");
-  context.fillStyle = sea;
-  context.fillRect(-player.x, -player.y, 315, WORLD_HEIGHT);
-  context.fillStyle = night ? "rgba(98,185,203,.22)" : "rgba(210,235,219,.28)";
-  for (let y = -player.y; y < WORLD_HEIGHT - player.y; y += 84) {
-    context.fillRect(-player.x, y + Math.sin(y / 54) * 12, 300, 2);
-  }
-
-  const [firstX, lastX] = visibleRange(player.x, viewWidth, GRID);
-  const [firstY, lastY] = visibleRange(player.y, viewHeight, GRID);
-  const buildingColors = night
-    ? ["#29343c", "#35363a", "#2c3742", "#3b3634"]
-    : ["#b5a589", "#c5b69a", "#aa9d85", "#c1ad8e"];
-
-  for (let gx = Math.max(0, firstX); gx < Math.min(10, lastX); gx++) {
-    for (let gy = Math.max(0, firstY); gy < Math.min(9, lastY); gy++) {
-      const x = gx * GRID + ROAD_WIDTH / 2 + 20;
-      const y = gy * GRID + ROAD_WIDTH / 2 + 20;
-      const width = GRID - ROAD_WIDTH - 40;
-      const height = GRID - ROAD_WIDTH - 40;
-      const screenX = x - player.x;
-      const screenY = y - player.y;
-      context.fillStyle = night ? "#131b20" : "#776e60";
-      roundedRect(context, screenX - 3, screenY + 5, width + 6, height + 6, 8);
-      context.fill();
-      context.fillStyle = night ? "#3d4241" : "#91846d";
-      roundedRect(context, screenX, screenY, width, height, 7);
-      context.fill();
-      context.fillStyle = buildingColors[(gx * 3 + gy * 5) % buildingColors.length];
-      roundedRect(context, screenX + 10, screenY + 9, width - 20, height - 21, 5);
-      context.fill();
-      context.fillStyle = night ? "rgba(12,21,26,.42)" : "rgba(79,70,58,.12)";
-      context.fillRect(screenX + 16, screenY + 15, width - 32, 2);
-      const roofX = screenX + 28 + ((gx * 29 + gy * 13) % 45);
-      const roofY = screenY + 25 + ((gx * 7 + gy * 31) % 38);
-      context.fillStyle = night ? "#59605d" : "#d4c6a9";
-      context.fillRect(roofX, roofY, width * 0.36, height * 0.3);
-      context.fillStyle = night ? "#303b3e" : "#9c927d";
-      context.fillRect(roofX + 7, roofY + 6, width * 0.36 - 14, height * 0.3 - 12);
-      if (night) {
-        context.fillStyle = "rgba(255,190,103,.82)";
-        for (let wx = 0; wx < 4; wx++) {
-          for (let wy = 0; wy < 3; wy++) {
-            if ((gx * 7 + gy * 11 + wx * 3 + wy) % 4 !== 0) continue;
-            context.fillRect(screenX + 23 + wx * 42, screenY + 26 + wy * 42, 8, 10);
-          }
-        }
-      }
-      if ((gx + gy) % 3 === 0) {
-        const planterX = screenX + width - 32;
-        const planterY = screenY + height - 28;
-        context.fillStyle = night ? "#263a36" : "#5c7051";
-        context.beginPath();
-        context.arc(planterX, planterY, 12, 0, Math.PI * 2);
-        context.fill();
-        context.fillStyle = night ? "#45634d" : "#82915e";
-        context.beginPath();
-        context.arc(planterX - 3, planterY - 3, 7, 0, Math.PI * 2);
-        context.fill();
-      }
-    }
-  }
-
-  context.fillStyle = night ? "#191f24" : "#686866";
-  for (let gx = Math.max(0, firstX); gx <= Math.min(10, lastX); gx++) {
-    const x = gx * GRID;
-    context.fillRect(x - ROAD_WIDTH / 2 - player.x, -player.y, ROAD_WIDTH, WORLD_HEIGHT);
-  }
-  for (let gy = Math.max(0, firstY); gy <= Math.min(9, lastY); gy++) {
-    const y = gy * GRID;
-    context.fillRect(-player.x, y - ROAD_WIDTH / 2 - player.y, WORLD_WIDTH, ROAD_WIDTH);
-  }
-
-  context.fillStyle = night ? "rgba(240,170,93,.72)" : "rgba(244,224,174,.75)";
-  const lineStartX = Math.max(0, firstX) * GRID;
-  const lineEndX = Math.min(10, lastX) * GRID;
-  for (let gy = Math.max(0, firstY); gy <= Math.min(9, lastY); gy++) {
-    const y = gy * GRID;
-    for (let x = lineStartX; x < lineEndX; x += 68) {
-      context.fillRect(x - player.x, y - player.y - 1, 28, 2);
-    }
-  }
-  const lineStartY = Math.max(0, firstY) * GRID;
-  const lineEndY = Math.min(9, lastY) * GRID;
-  for (let gx = Math.max(0, firstX); gx <= Math.min(10, lastX); gx++) {
-    const x = gx * GRID;
-    for (let y = lineStartY; y < lineEndY; y += 68) {
-      context.fillRect(x - player.x - 1, y - player.y, 2, 28);
-    }
-  }
-
-  context.strokeStyle = night ? "rgba(107,191,213,.55)" : "rgba(232,226,204,.68)";
-  context.lineWidth = 2;
-  for (let gx = Math.max(0, firstX); gx <= Math.min(10, lastX); gx++) {
-    const x = gx * GRID - player.x;
-    context.beginPath();
-    context.moveTo(x - ROAD_WIDTH / 2 + 5, -player.y);
-    context.lineTo(x - ROAD_WIDTH / 2 + 5, WORLD_HEIGHT - player.y);
-    context.moveTo(x + ROAD_WIDTH / 2 - 5, -player.y);
-    context.lineTo(x + ROAD_WIDTH / 2 - 5, WORLD_HEIGHT - player.y);
-    context.stroke();
-  }
-  for (let gy = Math.max(0, firstY); gy <= Math.min(9, lastY); gy++) {
-    const y = gy * GRID - player.y;
-    context.beginPath();
-    context.moveTo(-player.x, y - ROAD_WIDTH / 2 + 5);
-    context.lineTo(WORLD_WIDTH - player.x, y - ROAD_WIDTH / 2 + 5);
-    context.moveTo(-player.x, y + ROAD_WIDTH / 2 - 5);
-    context.lineTo(WORLD_WIDTH - player.x, y + ROAD_WIDTH / 2 - 5);
-    context.stroke();
-  }
-
-  context.fillStyle = night ? "#f2bd66" : "#f2e4c4";
-  context.font = "700 13px system-ui, sans-serif";
-  for (const [label, x, y] of [["BEIRUT COAST", 660, 342], ["HAMRA", 1700, 810], ["OLD PORT", 850, 2100]]) {
-    context.fillText(label, x - player.x, y - player.y);
-  }
-  context.fillStyle = night ? "#8b9b9d" : "#efe3ce";
-  context.font = "11px system-ui, sans-serif";
-  context.fillText("CORNICHE ROAD", 400 - player.x, 1700 - player.y);
-  context.fillText("PERFORMANCE · GRAPHICS · BODY", 2140 - player.x, 840 - player.y);
-
-  for (const shop of [[2180, 840, "#e29c48"], [2350, 840, "#7caeff"], [2520, 840, "#e77882"]]) {
-    context.fillStyle = shop[2];
-    context.beginPath();
-    context.arc(shop[0] - player.x, shop[1] - player.y, 8, 0, Math.PI * 2);
-    context.fill();
-  }
-  if (settings.traffic) traffic.forEach(drawTrafficCar);
-  drawPlayerCar();
-}
-
-function drawCar(x, y, angle, color, isPlayer = false) {
-  context.save();
-  context.translate(x - player.x, y - player.y);
-  context.rotate(angle);
-  if (isPlayer) {
-    context.shadowColor = settings.night ? "rgba(40,190,255,.8)" : "rgba(0,0,0,.4)";
-    context.shadowBlur = settings.night ? 18 : 8;
-    context.fillStyle = settings.night ? "rgba(40,190,255,.22)" : "rgba(0,0,0,.25)";
-    context.beginPath();
-    context.ellipse(0, 2, 34, 19, 0, 0, Math.PI * 2);
-    context.fill();
-    context.shadowBlur = 0;
-  }
-  if (isPlayer && settings.night) {
-    const light = context.createLinearGradient(22, 0, 168, 0);
-    light.addColorStop(0, "rgba(255,233,172,.2)");
-    light.addColorStop(1, "rgba(255,233,172,0)");
-    context.fillStyle = light;
-    context.beginPath();
-    context.moveTo(18, -8);
-    context.lineTo(170, -66);
-    context.lineTo(170, 66);
-    context.lineTo(18, 8);
-    context.closePath();
-    context.fill();
-  }
-  context.fillStyle = "rgba(0,0,0,.4)";
-  roundedRect(context, -25, -13, 54, 29, 9);
-  context.fill();
-  context.fillStyle = "#11171b";
-  for (const wheelX of [-13, 14]) {
-    roundedRect(context, wheelX - 5, -16, 11, 5, 2);
-    context.fill();
-    roundedRect(context, wheelX - 5, 11, 11, 5, 2);
-    context.fill();
-  }
-  context.fillStyle = "rgba(255,255,255,.16)";
-  context.beginPath();
-  context.moveTo(22, -7);
-  context.lineTo(27, -4);
-  context.lineTo(27, 4);
-  context.lineTo(22, 7);
-  context.fill();
-  context.fillStyle = color;
-  context.beginPath();
-  context.moveTo(-25, -7);
-  context.quadraticCurveTo(-23, -12, -15, -12);
-  context.lineTo(13, -11);
-  context.quadraticCurveTo(23, -10, 27, -5);
-  context.lineTo(29, 0);
-  context.lineTo(27, 5);
-  context.quadraticCurveTo(23, 10, 13, 11);
-  context.lineTo(-15, 12);
-  context.quadraticCurveTo(-23, 12, -25, 7);
-  context.closePath();
-  context.fill();
-  context.strokeStyle = "rgba(255,255,255,.48)";
-  context.lineWidth = 1;
-  context.stroke();
-  context.fillStyle = isPlayer ? "rgba(8,24,36,.94)" : "rgba(15,26,34,.82)";
-  context.beginPath();
-  context.moveTo(-12, -8);
-  context.lineTo(7, -8);
-  context.lineTo(16, -5);
-  context.lineTo(17, 5);
-  context.lineTo(7, 8);
-  context.lineTo(-12, 8);
-  context.lineTo(-15, 4);
-  context.lineTo(-15, -4);
-  context.closePath();
-  context.fill();
-  context.fillStyle = "rgba(210,238,245,.5)";
-  context.fillRect(-10, -6, 14, 1);
-  context.fillRect(-10, 5, 14, 1);
-  context.fillStyle = color;
-  context.fillRect(-2, -10, 2, 20);
-  if (isPlayer) {
-    context.fillStyle = "#15191d";
-    context.fillRect(-21, -12, 3, 24);
-  }
-  context.fillStyle = "#d6e8ed";
-  context.shadowColor = "#b5efff";
-  context.shadowBlur = settings.night ? 10 : 2;
-  roundedRect(context, 23, -7, 4, 4, 2);
-  context.fill();
-  roundedRect(context, 23, 3, 4, 4, 2);
-  context.fill();
-  context.shadowBlur = 0;
-  context.fillStyle = "#ff504f";
-  context.shadowColor = "#ff3b48";
-  context.shadowBlur = settings.night ? 9 : 0;
-  context.fillRect(-24, -7, 3, 4);
-  context.fillRect(-24, 3, 3, 4);
-  context.shadowBlur = 0;
-  context.restore();
-}
-
-function drawTrafficCar(car) {
-  drawCar(car.x, car.y, car.angle, car.color);
-}
-
-function drawPlayerCar() {
-  drawCar(player.x, player.y, player.angle, settings.paint, true);
-}
-
-function drawAtmosphere(width, height) {
-  const gradient = context.createRadialGradient(
-    width / 2,
-    height / 2,
-    Math.min(width, height) * 0.18,
-    width / 2,
-    height / 2,
-    Math.max(width, height) * 0.72
-  );
-  gradient.addColorStop(0, "rgba(4,8,15,0)");
-  gradient.addColorStop(1, settings.night ? "rgba(4,8,15,.5)" : "rgba(36,31,24,.2)");
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, width, height);
+  streetRenderer.resize(canvas.clientWidth, canvas.clientHeight, settings.quality);
 }
 
 function onRoad(x, y) {
@@ -450,18 +175,20 @@ function update(delta) {
 }
 
 function frame(time) {
-  const width = canvas.clientWidth;
-  const height = canvas.clientHeight;
-  const scale = canvas.width / width || 1;
-  context.setTransform(scale, 0, 0, scale, 0, 0);
-  context.clearRect(0, 0, width, height);
-  context.save();
-  context.translate(width / 2, height / 2);
-  drawCity(width, height);
-  context.restore();
-  drawAtmosphere(width, height);
-  if (lastFrame) update((time - lastFrame) / 1000);
+  if (lastFrame) {
+    simulationAccumulator += Math.min((time - lastFrame) / 1000, 0.25);
+    while (simulationAccumulator >= 1 / 60) {
+      update(1 / 60);
+      simulationAccumulator -= 1 / 60;
+    }
+  }
   lastFrame = time;
+  streetRenderer.render({
+    player,
+    night: settings.night,
+    paint: settings.paint,
+    trafficEnabled: settings.traffic
+  });
   updateHud();
   if (soundPreview) soundPreview.setRpm(900 + Math.min(Math.abs(player.speed) * 16, 5800));
   requestAnimationFrame(frame);
@@ -506,7 +233,7 @@ function renderPerformancePanel() {
       <button class="accent-button" id="upgrade-engine"${stats.nextUpgrade ? "" : " disabled"}>${stats.nextUpgrade ? `INSTALL · ${stats.nextUpgrade.cost.toLocaleString()} CR` : "MAXED"}</button>
     </div>
     <button class="quiet-button" id="restore-engine">RESTORE ORIGINAL ENGINE</button>
-    <p class="fine-print">This prototype uses the existing roster and engine data with original generic car artwork, not game models or textures. Swaps and upgrades are saved per car in this browser.</p>
+    <p class="fine-print">This prototype pairs the existing roster and engine data with original procedural 3D car meshes, not game models or textures. Swaps and upgrades are saved per car in this browser.</p>
   `;
   panelContent.querySelector("#car-select").addEventListener("change", event => {
     selectedCarId = event.target.value;
@@ -555,7 +282,7 @@ function renderGraphicsPanel() {
         <span><strong>${quality}</strong><small>${["Lower resolution for smoother play", "Recommended for most devices", "Sharper canvas rendering"][index]}</small></span>
         <b>${settings.quality === quality ? "✓" : "›"}</b>
       </button>`).join("")}</div>
-    <p class="fine-print">The city and car are drawn with original canvas artwork, so no paid graphics pack is required. This is a stylized 2D game, not a 3D simulator.</p>
+    <p class="fine-print">The city and car use original procedural 3D artwork, so no paid graphics pack is required.</p>
   `;
   panelContent.querySelectorAll("[data-quality]").forEach(button => button.addEventListener("click", () => {
     settings.quality = button.dataset.quality;

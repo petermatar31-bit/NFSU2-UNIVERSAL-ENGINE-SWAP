@@ -38,8 +38,11 @@ export function createStreetRenderer(canvas, traffic) {
   sea.rotation.x = -Math.PI / 2;
   sea.position.set(15, -0.2, WORLD_DEPTH / 2);
   scene.add(sea);
-
-  const roadMaterial = new THREE.MeshStandardMaterial({ color: "#34383c", roughness: 0.94 });
+  const roadMaterial = new THREE.MeshStandardMaterial({
+  color: "#252a30",
+  roughness: 0.78,
+  metalness: 0.12
+});
   const curbMaterial = new THREE.MeshStandardMaterial({ color: "#b1a994", roughness: 0.9 });
   const centerLineMaterial = new THREE.MeshStandardMaterial({
     color: "#f0ac55",

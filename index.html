@@ -2,34 +2,87 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta
       name="description"
-      content="Browser demo of the Need for Speed: Underground 2 Engine Swap prototype."
+      content="A free, original browser street-driving prototype set in a Beirut-inspired city."
     >
-    <title>Engine Swap — NFSU2</title>
-    <link rel="stylesheet" href="./engine-swap.css">
+    <meta name="theme-color" content="#101419">
+    <title>Midnight Beirut — Street Run</title>
+    <link rel="stylesheet" href="./street-game.css">
   </head>
   <body>
-    <main class="acs-demo">
-      <header class="acs-demo-header">
-        <p class="acs-demo-kicker">Need for Speed: Underground 2</p>
-        <h1>Engine Swap</h1>
-        <p>Swap engines across the NFSU2 car roster, preview synthesized engine audio, and install engine packages.</p>
+    <main class="game-shell">
+      <canvas id="city" aria-label="Top-down driving game"></canvas>
+      <section class="loading-screen" id="loading-screen" aria-label="Loading Midnight Beirut">
+        <img class="loading-art" src="./assets/loading-screen.svg" alt="">
+        <div class="loading-vignette"></div>
+        <div class="loading-content">
+          <div class="loading-kicker"><span class="loading-dot"></span> BEIRUT · AFTER DARK</div>
+          <h1>MIDNIGHT <span>BEIRUT</span></h1>
+          <p class="loading-subtitle">THE CITY IS YOURS TO DRIVE</p>
+          <div class="loading-progress"><span></span></div>
+          <div class="loading-footer"><span>PREPARING THE COAST ROAD</span><strong>FREE DRIVE</strong></div>
+        </div>
+      </section>
+
+      <header class="topbar">
+        <a class="wordmark" href="./" aria-label="Midnight Beirut home">
+          <span class="wordmark-mark">MB</span>
+          <span><strong>MIDNIGHT</strong><small>BEIRUT · STREET RUN</small></span>
+        </a>
+        <div class="top-actions">
+          <button class="top-button" id="time-toggle" type="button">☀ DAY</button>
+          <button class="top-button" id="traffic-toggle" type="button">TRAFFIC ON</button>
+          <button class="top-button icon-button" id="sound-toggle" type="button" aria-label="Start engine sound">♫</button>
+        </div>
       </header>
 
-      <div id="engine-swap-menu"></div>
+      <section class="driver-card" aria-label="Driving information">
+        <div class="driver-title"><span class="live-dot"></span> FREE DRIVE <span class="district">BEIRUT COAST</span></div>
+        <div class="speed-row"><strong id="speed">000</strong><span>KM/H</span></div>
+        <div class="car-label"><span id="car-name">Nissan 350Z</span><span id="engine-label">V6 · 6,500 RPM</span></div>
+        <div class="power-track"><span id="power-meter"></span></div>
+        <div class="wallet-row"><span>CREDITS</span><strong id="credits">50,000</strong></div>
+      </section>
 
-      <p class="acs-demo-disclaimer">
-        Browser demo only. Engine selections are saved in this browser and do
-        not modify the game.
-      </p>
+      <nav class="shop-dock" aria-label="Garage and shops">
+        <button type="button" data-panel="performance" class="shop-button">
+          <span class="shop-icon">⚙</span><span>PERFORMANCE<small>Engine swaps</small></span>
+        </button>
+        <button type="button" data-panel="graphics" class="shop-button">
+          <span class="shop-icon">✦</span><span>GRAPHICS<small>Visual quality</small></span>
+        </button>
+        <button type="button" data-panel="body" class="shop-button">
+          <span class="shop-icon">◈</span><span>BODY SHOP<small>Paint & style</small></span>
+        </button>
+      </nav>
+
+      <section class="shop-panel" id="shop-panel" hidden aria-live="polite">
+        <div class="panel-heading">
+          <div><p class="eyebrow" id="panel-eyebrow">GARAGE</p><h1 id="panel-title">Performance</h1></div>
+          <button type="button" class="close-button" id="close-panel" aria-label="Close shop">×</button>
+        </div>
+        <div id="panel-content"></div>
+        <p class="panel-status" id="panel-status" role="status"></p>
+      </section>
+
+      <div class="map-chip"><span class="map-pin">●</span> BEIRUT · COASTAL DISTRICT</div>
+      <div class="toast" id="toast" role="status" aria-live="polite">Find your line. The city is yours.</div>
+
+      <section class="touch-controls" aria-label="Touch driving controls">
+        <div class="steering-controls">
+          <button type="button" data-control="left" aria-label="Steer left">←</button>
+          <button type="button" data-control="right" aria-label="Steer right">→</button>
+        </div>
+        <div class="pedal-controls">
+          <button type="button" data-control="brake" aria-label="Brake">BRAKE</button>
+          <button type="button" data-control="accelerate" aria-label="Accelerate">GO</button>
+        </div>
+      </section>
+      <p class="controls-hint">WASD / ARROWS TO DRIVE <span>·</span> SPACE TO BRAKE</p>
+      <footer class="game-footer">Original browser prototype · Beirut-inspired fictional road grid · No game files required</footer>
     </main>
-
-    <script type="module">
-      import { mountEngineSwapMenu } from "./engine-swap-menu.js";
-
-      mountEngineSwapMenu(document.querySelector("#engine-swap-menu"), "NISSAN_350Z");
-    </script>
+    <script type="module" src="./street-game.js"></script>
   </body>
 </html>

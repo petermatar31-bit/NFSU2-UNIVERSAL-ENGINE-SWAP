@@ -315,10 +315,13 @@ function createCar(color, isPlayer) {
   });
 
   function box(width, height, depth, material, x, y, z) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), material);
-    mesh.position.set(x, y, z);
-    group.add(mesh);
-    return mesh;
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), material);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  group.add(mesh);
+  return mesh;
+}
   }
 
   function cabinGeometry() {
@@ -360,7 +363,8 @@ function createCar(color, isPlayer) {
     box(0.12, 0.14, 0.8, bodyMaterial, side * 1.22, 1.2, 0);
     box(0.5, 0.16, 0.12, headlightMaterial, side * 0.66, 1.14, 2.68);
     box(0.5, 0.16, 0.12, tailLightMaterial, side * 0.66, 1.1, -2.68);
-  }
+  }wheel.castShadow = true;
+wheel.receiveShadow = true;
 
   const lights = [];
   if (isPlayer) {

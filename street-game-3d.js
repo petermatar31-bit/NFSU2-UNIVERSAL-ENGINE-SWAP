@@ -309,12 +309,12 @@ function createCar(color, isPlayer) {
   const headlightMaterial = new THREE.MeshStandardMaterial({
     color: "#eaf7ff",
     emissive: "#bdeaff",
-    emissiveIntensity: 1.5
+    emissiveIntensity: 3.0
   });
   const tailLightMaterial = new THREE.MeshStandardMaterial({
     color: "#fc5251",
     emissive: "#ff252c",
-    emissiveIntensity: 1.7
+    emissiveIntensity: 2.5
   });
 
   function box(width, height, depth, material, x, y, z) {

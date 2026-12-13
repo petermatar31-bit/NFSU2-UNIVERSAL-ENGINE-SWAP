@@ -82,6 +82,41 @@ export async function addOpenStreetMapLayer(scene) {
     roadInstances.receiveShadow = true;
     layer.add(roadInstances);
 
+    // Street markings: dashed centre lines on larger mapped roads.
+    const markingMaterial = new THREE.MeshStandardMaterial({
+      color: "#d9c58e", roughness: 0.72, metalness: 0.02,
+      emissive: "#493a20", emissiveIntensity: 0.12
+    });
+    const dashGeometry = new THREE.BoxGeometry(0.13, 0.035, 2.25);
+    const dashes = [];
+    for (const road of data.roads) {
+      if (!["motorway", "trunk", "primary", "secondary", "tertiary"].includes(road.type)) continue;
+      for (let i = 1; i < road.points.length; i++) {
+        const a = road.points[i - 1], b = road.points[i];
+        const dx = b.x - a.x, dz = b.z - a.z;
+        const length = Math.hypot(dx, dz);
+        if (length < 8) continue;
+        const angle = Math.atan2(dx, dz);
+        const count = Math.floor(length / 8);
+        for (let dash = 0; dash < count; dash++) {
+          const t = (dash + 0.5) / count;
+          dashes.push({ x: a.x + dx * t, z: a.z + dz * t, angle });
+        }
+      }
+    }
+    if (dashes.length) {
+      const dashInstances = new THREE.InstancedMesh(dashGeometry, markingMaterial, dashes.length);
+      dashes.forEach((dash, index) => {
+        dummy.position.set(dash.x, -0.025, dash.z);
+        dummy.rotation.set(0, dash.angle, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        dashInstances.setMatrixAt(index, dummy.matrix);
+      });
+      dashInstances.instanceMatrix.needsUpdate = true;
+      layer.add(dashInstances);
+    }
+
     // Merge extruded footprints by material so thousands of buildings do not
     // become thousands of separate mobile-GPU draw calls.
     const mergedParts = buildingMaterials.map(() => []);
@@ -106,6 +141,67 @@ export async function addOpenStreetMapLayer(scene) {
       const materialIndex = stableHash % buildingMaterials.length;
       mergedParts[materialIndex].push(geometry);
       acceptedBuildings++;
+    }
+
+    // Real facade rhythm for the OSM buildings: repeated window bays,
+    // warm occupied rooms and dark unlit glass, batched for mobile GPUs.
+    const facadeMaterials = [
+      new THREE.MeshStandardMaterial({ color: "#263b49", roughness: 0.28, metalness: 0.28 }),
+      new THREE.MeshStandardMaterial({ color: "#e5b879", emissive: "#b87535", emissiveIntensity: 0.55, roughness: 0.38 })
+    ];
+    const facadeGeometry = new THREE.BoxGeometry(0.82, 0.92, 0.075);
+    const facadeCapacity = Math.min(36000, data.buildings.length * 24);
+    const facadeInstances = facadeMaterials.map(material =>
+      new THREE.InstancedMesh(facadeGeometry, material, facadeCapacity)
+    );
+    const facadeCounts = [0, 0];
+    const facadeDummy = new THREE.Object3D();
+    const putFacadeWindow = (x, y, z, rotationY, lit) => {
+      const materialIndex = lit ? 1 : 0;
+      const index = facadeCounts[materialIndex]++;
+      if (index >= facadeCapacity) return;
+      facadeDummy.position.set(x, y, z);
+      facadeDummy.rotation.set(0, rotationY, 0);
+      facadeDummy.scale.set(1, 1, 1);
+      facadeDummy.updateMatrix();
+      facadeInstances[materialIndex].setMatrixAt(index, facadeDummy.matrix);
+    };
+    for (const building of data.buildings) {
+      const ring = building.points;
+      if (!ring || ring.length < 4) continue;
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (const point of ring) {
+        minX = Math.min(minX, point.x); maxX = Math.max(maxX, point.x);
+        minZ = Math.min(minZ, point.z); maxZ = Math.max(maxZ, point.z);
+      }
+      const width = maxX - minX, depth = maxZ - minZ;
+      if (width < 3 || depth < 3) continue;
+      const height = Math.max(3, Math.min(48, building.levels * 3.05));
+      const floors = Math.max(1, Math.floor((height - 1.1) / 2.8));
+      const columnsX = Math.min(9, Math.max(1, Math.floor(width / 2.3)));
+      const columnsZ = Math.min(9, Math.max(1, Math.floor(depth / 2.3)));
+      const id = Number(String(building.id ?? 0).replace(/\D/g, "").slice(-5)) || 0;
+      for (let floor = 0; floor < floors; floor++) {
+        const y = 1.65 + floor * 2.8;
+        for (let column = 0; column < columnsX; column++) {
+          const x = minX + (column + 0.5) * width / columnsX;
+          const lit = (id + floor * 7 + column * 3) % 5 === 0;
+          putFacadeWindow(x, y, minZ + 0.055, 0, lit);
+          putFacadeWindow(x, y, maxZ - 0.055, 0, lit);
+        }
+        for (let column = 0; column < columnsZ; column++) {
+          const z = minZ + (column + 0.5) * depth / columnsZ;
+          const lit = (id + floor * 5 + column * 11) % 6 === 0;
+          putFacadeWindow(minX + 0.055, y, z, Math.PI / 2, lit);
+          putFacadeWindow(maxX - 0.055, y, z, Math.PI / 2, lit);
+        }
+      }
+    }
+    for (let i = 0; i < facadeInstances.length; i++) {
+      facadeInstances[i].count = facadeCounts[i];
+      facadeInstances[i].instanceMatrix.needsUpdate = true;
+      facadeInstances[i].frustumCulled = true;
+      layer.add(facadeInstances[i]);
     }
 
     for (let materialIndex = 0; materialIndex < mergedParts.length; materialIndex++) {

@@ -23,11 +23,13 @@ use the on-screen steering, brake and accelerator controls.
   facade windows, balconies, shopfronts, rooftop water tanks, solar panels,
   antennas, sidewalks and street trees. Repeated facade windows are GPU-instanced
   to reduce draw calls on mobile devices.
+- Lebanon regional layout: Tripoli/Batroun, Byblos, Jounieh Bay, Beirut/Mar Mikhael, Baabda foothills and Sidon Coast, with a Mediterranean shoreline, coastal boulevard and Mount Lebanon ridge scenery. The in-game Lebanon route panel summarizes the regional run.
 - Existing road-grid coordinates and free-roam simulation retained.
 - Day/night lighting, traffic, reflective PBR car materials with a captured
   city environment, car paint, engine selection and performance upgrade menus.
 - Performance, Balanced and Cinematic graphics profiles with adjustable shadow
   map resolution.
+- Synthesized Web Audio powertrain: RPM-responsive engine tone, automatic gear-shift transients, braking and tire-skid effects. Audio starts only after the player taps the sound control, as required by mobile-browser audio policies.
 - Browser-persisted settings and touch controls.
 
 ## Engineering status

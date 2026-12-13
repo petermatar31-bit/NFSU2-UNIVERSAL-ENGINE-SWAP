@@ -62,6 +62,7 @@ let activeRace = null;
 let completedRaces = readCompletedRaces();
 let cinemaIndex = 0;
 let cinemaPlaying = false;
+let cinemaVoiceEnabled = false;
 let cinemaTimer = null;
 let soundPreview = null;
 let lastFrame = 0;
@@ -214,7 +215,15 @@ function frame(time) {
     trafficEnabled: settings.traffic
   });
   updateHud();
-  if (activeRace) document.querySelector("#race-time").textContent = formatRaceTime(activeRace.elapsed);
+  if (activeRace) {
+    document.querySelector("#race-time").textContent = formatRaceTime(activeRace.elapsed);
+    const target = activeRace.checkpoints[activeRace.checkpoint];
+    const dx = target.x - player.x, dy = target.y - player.y;
+    const bearing = Math.atan2(dy, dx) - player.angle;
+    const arrows = ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"];
+    const direction = arrows[Math.round((((bearing % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4)) % 8];
+    document.querySelector("#race-direction").textContent = direction + " " + Math.round(Math.hypot(dx, dy)) + " M";
+  }
   if (soundPreview) {
     const engine = currentEngine();
     const rpm = 850 + Math.min(Math.abs(player.speed) * (currentGear < 0 ? 19 : 24 / Math.max(1, currentGear)), engine.rpmLimit - 850);
@@ -261,6 +270,7 @@ function startRace(id) {
   document.querySelector("#race-hud").hidden = false;
   document.querySelector("#race-name").textContent = event.name;
   document.querySelector("#race-checkpoint").textContent = "CHECKPOINT 1 / " + checkpoints.length;
+  document.querySelector("#race-direction").textContent = "↑ " + Math.round(Math.hypot(checkpoints[0].x - player.x, checkpoints[0].y - player.y)) + " M";
   showToast("Race started: " + event.name + ". Hit every checkpoint!");
 }
 
@@ -297,6 +307,7 @@ function updateRace(dt) {
 function stopCinematic() {
   cinemaPlaying = false;
   if (cinemaTimer) window.clearTimeout(cinemaTimer);
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   cinemaTimer = null;
   document.querySelector("#cinema-play").textContent = "▶ PLAY";
 }
@@ -311,6 +322,12 @@ function showCinematicScene(index) {
   document.querySelector("#cinema-narration").textContent = chapter.text;
   document.querySelector("#cinema-progress").style.width = ((cinemaIndex + 1) / STORY_CHAPTERS.length * 100) + "%";
   document.querySelector("#cinema-scene").className = "cinema-scene scene-" + cinemaIndex;
+  if (cinemaVoiceEnabled && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+    const narration = new SpeechSynthesisUtterance(chapter.text);
+    narration.rate = 0.94;
+    window.speechSynthesis.speak(narration);
+  }
 }
 
 function playCinematic() {
@@ -462,6 +479,12 @@ document.querySelector("#watch-intro").addEventListener("click", () => {
   playCinematic();
 });
 document.querySelector("#cinema-play").addEventListener("click", playCinematic);
+document.querySelector("#cinema-voice").addEventListener("click", () => {
+  cinemaVoiceEnabled = !cinemaVoiceEnabled;
+  document.querySelector("#cinema-voice").textContent = cinemaVoiceEnabled ? "VOICE: ON" : "VOICE: OFF";
+  if (cinemaVoiceEnabled && cinemaPlaying) showCinematicScene(cinemaIndex);
+  else if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+});
 document.querySelector("#cinema-next").addEventListener("click", () => { stopCinematic(); if (cinemaIndex === STORY_CHAPTERS.length - 1) { showCinematicScene(0); } else showCinematicScene(cinemaIndex + 1); });
 document.querySelector("#cinema-prev").addEventListener("click", () => { stopCinematic(); showCinematicScene(Math.max(0, cinemaIndex - 1)); });
 document.querySelector("#time-toggle").addEventListener("click", () => setNight(!settings.night));
@@ -552,6 +575,9 @@ window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
 updateHud();
 renderCampaign();
+document.querySelector("#protagonist-name").textContent = PROTAGONIST.name.toUpperCase();
+document.querySelector("#protagonist-summary").textContent = PROTAGONIST.home + " mechanic. " + PROTAGONIST.personality.join(", ") + ". " + PROTAGONIST.dream + ".";
+document.querySelector("#protagonist-look").textContent = "LOOK: " + PROTAGONIST.outfit;
 requestAnimationFrame(frame);
 window.setTimeout(() => {
   loadingScreen.classList.add("is-done");

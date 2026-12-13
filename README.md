@@ -18,13 +18,16 @@ use the on-screen steering, brake and accelerator controls.
 
 ## Current systems
 
-- Three.js real-time 3D renderer with a third-person chase camera.
+- Three.js real-time 3D renderer with switchable chase and hood cameras.
 - Procedural Lebanon-inspired city districts with varied building heights,
   facade windows, balconies, shopfronts, rooftop water tanks, solar panels,
-  antennas, sidewalks and street trees.
+  antennas, sidewalks and street trees. Repeated facade windows are GPU-instanced
+  to reduce draw calls on mobile devices.
 - Existing road-grid coordinates and free-roam simulation retained.
-- Day/night lighting, traffic, car paint, engine selection and performance
-  upgrade menus.
+- Day/night lighting, traffic, reflective PBR car materials with a captured
+  city environment, car paint, engine selection and performance upgrade menus.
+- Performance, Balanced and Cinematic graphics profiles with adjustable shadow
+  map resolution.
 - Browser-persisted settings and touch controls.
 
 ## Engineering status

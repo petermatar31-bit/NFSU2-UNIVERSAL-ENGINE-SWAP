@@ -18,6 +18,10 @@ export function createStreetRenderer(canvas, traffic) {
     powerPreference: "high-performance"
   });
 
+  // Soft shadow support
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.2;
@@ -32,6 +36,17 @@ export function createStreetRenderer(canvas, traffic) {
   const sun = new THREE.DirectionalLight("#ffe0b2", 2.0);
 
   sun.position.set(-70, 120, 40);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -220;
+  sun.shadow.camera.right = 220;
+  sun.shadow.camera.top = 180;
+  sun.shadow.camera.bottom = -180;
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 320;
+  sun.shadow.bias = -0.00018;
+  sun.shadow.normalBias = 0.025;
+
   scene.add(ambient, sun);
 
   // Ground
@@ -44,6 +59,7 @@ export function createStreetRenderer(canvas, traffic) {
   );
 
   ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
   ground.position.set(WORLD_WIDTH / 2, -0.35, WORLD_DEPTH / 2);
   scene.add(ground);
 
@@ -94,6 +110,7 @@ export function createStreetRenderer(canvas, traffic) {
     );
 
     road.rotation.x = -Math.PI / 2;
+    road.receiveShadow = true;
     road.position.set(x, -0.12, z);
     scene.add(road);
   }
@@ -175,6 +192,8 @@ export function createStreetRenderer(canvas, traffic) {
       );
 
       building.position.set(x, height / 2, z);
+      building.castShadow = true;
+      building.receiveShadow = true;
       scene.add(building);
 
       // Windows
@@ -312,6 +331,14 @@ export function createStreetRenderer(canvas, traffic) {
         lights.push(light);
       }
     }
+
+    // Car shadows
+    group.traverse(object => {
+      if (object.isMesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+      }
+    });
 
     return {
       group,

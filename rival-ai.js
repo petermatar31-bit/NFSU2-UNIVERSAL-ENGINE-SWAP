@@ -79,6 +79,14 @@ function buildRoute(network, originX, originY, seed) {
   }
 
   if (points.length < 8 || distanceAlong < 500) return null;
+  // Return along the same connected streets so the route loops without teleporting.
+  const outwardPoints = points.slice();
+  for (let i = outwardPoints.length - 2; i >= 0; i--) {
+    const prior = points[points.length - 1];
+    const back = outwardPoints[i];
+    distanceAlong += Math.hypot(back.x - prior.x, back.y - prior.y);
+    points.push({ x: back.x, y: back.y, distance: distanceAlong });
+  }
   return { points, totalLength: distanceAlong };
 }
 
@@ -99,20 +107,26 @@ export function createRivalFleet(network, origin) {
       ...definition, isRival: true, route, distance,
       x: point.x, y: point.y,
       angle: Math.atan2(ahead.y - point.y, ahead.x - point.x),
-      speed: 0, targetSpeed: definition.speed
+      speed: 0, baseSpeed: definition.speed, targetSpeed: definition.speed
     };
   }).filter(Boolean);
 }
 
 export function updateRival(car, dt) {
   if (!car?.route) return;
+  const point = sampleRoute(car.route, car.distance);
+  const ahead = sampleRoute(car.route, car.distance + 18);
+  const targetAngle = Math.atan2(ahead.y - point.y, ahead.x - point.x);
+  const difference = ((targetAngle - car.angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+  // Ease off for sharper mapped-road corners, then accelerate on straights.
+  car.targetSpeed = car.baseSpeed * (1 - Math.min(0.45, Math.abs(difference) / Math.PI * 0.45));
   car.speed += (car.targetSpeed - car.speed) * Math.min(1, dt * 0.7);
   car.distance += car.speed * dt;
-  const point = sampleRoute(car.route, car.distance);
-  const ahead = sampleRoute(car.route, car.distance + 12);
-  car.x = point.x;
-  car.y = point.y;
-  const targetAngle = Math.atan2(ahead.y - point.y, ahead.x - point.x);
-  let difference = ((targetAngle - car.angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-  car.angle += difference * Math.min(1, dt * 5);
+  const current = sampleRoute(car.route, car.distance);
+  car.x = current.x;
+  car.y = current.y;
+  const next = sampleRoute(car.route, car.distance + 18);
+  const heading = Math.atan2(next.y - current.y, next.x - current.x);
+  let steering = ((heading - car.angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+  car.angle += steering * Math.min(1, dt * 5);
 }

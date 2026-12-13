@@ -16,6 +16,7 @@ import { PROTAGONIST, STORY_CHAPTERS, RACE_EVENTS } from "./story-data.js";
 import { createStreetRenderer } from "./street-game-3d.js";
 import { loadRoadNetwork, isOnMappedRoad } from "./road-network.js";
 import { createRivalFleet, updateRival } from "./rival-ai.js";
+import { stepDrivingPhysics } from "./driving-physics.js";
 
 const DEFAULT_CAR_ID = "BMW_M3_E30";
 const GRID = 420;
@@ -86,7 +87,7 @@ let lastFrame = 0;
 let simulationAccumulator = 0;
 let toastTimer;
 const held = new Set();
-const player = { x: 2130, y: 1680, angle: -Math.PI / 2, speed: 0 };
+const player = { x: 2130, y: 1680, angle: -Math.PI / 2, speed: 0, lateralSpeed: 0 };
 const traffic = createTraffic();
 const streetRenderer = createStreetRenderer(canvas, traffic, selectedCarId);
 let mappedRoads = null;
@@ -208,29 +209,26 @@ function update(delta) {
   const dt = Math.min(delta, 0.04);
   const engine = currentEngine();
   const output = getEnginePerformance(selectedCarId, engine.id);
-  const maxSpeed = 145 + output.horsepower * 0.31;
   const previousSpeed = Math.abs(player.speed);
-  const accelerating = held.has("accelerate");
-  const braking = held.has("brake");
-  const steering = Number(held.has("right")) - Number(held.has("left"));
-
-  if (accelerating) player.speed += (maxSpeed / 3.4) * dt;
-  if (braking) player.speed -= (maxSpeed / 2.2) * dt;
-  if (!accelerating && !braking) player.speed *= Math.pow(0.984, dt * 60);
-  player.speed = Math.max(-65, Math.min(maxSpeed, player.speed));
-  const ratio = Math.abs(player.speed) / Math.max(1, maxSpeed);
-  const nextGear = player.speed < -2 ? -1 : Math.min(6, Math.max(1, Math.floor(ratio * 6) + 1));
-  if (nextGear !== currentGear) { if (soundPreview && nextGear > 0 && currentGear > 0) soundPreview.playEffect("shift", 0.9); currentGear = nextGear; }
-  if (soundPreview && braking && previousSpeed > 35 && Math.abs(player.speed) < previousSpeed - 1.5 && performance.now() - lastBrakeSound > 550) { soundPreview.playEffect("brake", 0.45); lastBrakeSound = performance.now(); }
-  player.angle += steering * (0.8 + Math.min(Math.abs(player.speed) / 100, 1.15)) * dt * Math.sign(player.speed || 1);
-  const nextX = player.x + Math.cos(player.angle) * player.speed * dt;
-  const nextY = player.y + Math.sin(player.angle) * player.speed * dt;
-  if (onRoad(nextX, nextY)) {
-    player.x = Math.max(34, Math.min(WORLD_WIDTH - 34, nextX));
-    player.y = Math.max(34, Math.min(WORLD_HEIGHT - 34, nextY));
-  } else {
-    player.speed *= 0.91;
+  const input = {
+    accelerate: held.has("accelerate"),
+    brake: held.has("brake"),
+    left: held.has("left"),
+    right: held.has("right"),
+    handbrake: held.has("handbrake")
+  };
+  const handling = stepDrivingPhysics(player, input, output, dt, onRoad(player.x, player.y));
+  const nextGear = handling.gear;
+  if (nextGear !== currentGear) {
+    if (soundPreview && nextGear > 0 && currentGear > 0) soundPreview.playEffect("shift", 0.9);
+    currentGear = nextGear;
   }
+  if (soundPreview && input.brake && previousSpeed > 35 && Math.abs(player.speed) < previousSpeed - 1.5 && performance.now() - lastBrakeSound > 550) {
+    soundPreview.playEffect("brake", 0.45);
+    lastBrakeSound = performance.now();
+  }
+  player.x = Math.max(34, Math.min(WORLD_WIDTH - 34, player.x));
+  player.y = Math.max(34, Math.min(WORLD_HEIGHT - 34, player.y));
 
   if (settings.traffic) {
     for (const car of traffic) {
@@ -578,7 +576,7 @@ document.querySelector("#sound-toggle").addEventListener("click", async event =>
 
 const keyMap = {
   ArrowUp: "accelerate", KeyW: "accelerate",
-  ArrowDown: "brake", KeyS: "brake", Space: "brake",
+  ArrowDown: "brake", KeyS: "brake", Space: "handbrake",
   ArrowLeft: "left", KeyA: "left",
   ArrowRight: "right", KeyD: "right"
 };

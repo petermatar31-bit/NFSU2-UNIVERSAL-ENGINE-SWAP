@@ -346,3 +346,5 @@ button { color: inherit; }
 .scene-4{background:linear-gradient(115deg,rgba(4,9,15,.1),rgba(4,9,15,.9)),linear-gradient(180deg,#5d6871 0%,#303d42 55%,#0b1118 56%,#121a20 100%)}
 .scene-5{background:linear-gradient(115deg,rgba(4,9,15,.1),rgba(4,9,15,.9)),linear-gradient(180deg,#624d4a 0%,#222d36 55%,#0b1118 56%,#121a20 100%)}
 .scene-6{background:linear-gradient(115deg,rgba(4,9,15,.1),rgba(4,9,15,.9)),linear-gradient(180deg,#7a816e 0%,#384640 55%,#0b1118 56%,#121a20 100%)}
+
+.story-overlay[hidden],.race-hud[hidden]{display:none!important}

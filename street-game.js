@@ -15,6 +15,7 @@ import { addCredits } from "./performance-shop.js";
 import { PROTAGONIST, STORY_CHAPTERS, RACE_EVENTS } from "./story-data.js";
 import { createStreetRenderer } from "./street-game-3d.js";
 import { loadRoadNetwork, isOnMappedRoad } from "./road-network.js";
+import { createRivalFleet, updateRival } from "./rival-ai.js";
 
 const DEFAULT_CAR_ID = "BMW_M3_E30";
 const GRID = 420;
@@ -91,7 +92,12 @@ const streetRenderer = createStreetRenderer(canvas, traffic, selectedCarId);
 let mappedRoads = null;
 loadRoadNetwork().then(network => {
   mappedRoads = network;
-  if (network) showToast("OpenStreetMap roads connected to driving physics.");
+  const fleet = createRivalFleet(network, player);
+  for (const rival of fleet) {
+    const slot = traffic.find(car => car.id === rival.id);
+    if (slot) Object.assign(slot, rival);
+  }
+  if (network) showToast(fleet.length + " rival drivers connected to the Lebanon road network.");
 }).catch(error => console.warn("Mapped road physics unavailable; using fallback roads.", error));
 
 function readCompletedRaces() {
@@ -151,7 +157,7 @@ function updateHud() {
 }
 
 function createTraffic() {
-  return Array.from({ length: 14 }, (_, index) => {
+  const civilians = Array.from({ length: 14 }, (_, index) => {
     const horizontal = index % 2 === 0;
     const roadIndex = 1 + ((index * 3) % 7);
     const laneOffset = index % 4 < 2 ? -28 : 28;
@@ -164,6 +170,12 @@ function createTraffic() {
       color: ["#e6e1d3", "#50b6ad", "#d05e50", "#d6ad4d", "#8d9ab4"][index % 5]
     };
   });
+  const rivals = [
+    { id: "rami", name: "Rami “The Falcon” Haddad", carId: "MITSUBISHI_LANCER", color: "#101318", x: 2130, y: 1680, angle: 0, speed: 0, isRival: true },
+    { id: "layla", name: "Layla Nassar", carId: "BMW_M3_E30", color: "#e7e7df", x: 2130, y: 1680, angle: 0, speed: 0, isRival: true },
+    { id: "sami", name: "Sami “Wrench” Mansour", carId: "NISSAN_240SX", color: "#1765c5", x: 2130, y: 1680, angle: 0, speed: 0, isRival: true }
+  ];
+  return civilians.concat(rivals);
 }
 
 function resizeCanvas() {
@@ -207,6 +219,7 @@ function update(delta) {
 
   if (settings.traffic) {
     for (const car of traffic) {
+      if (car.isRival) continue;
       if (car.horizontal) {
         car.x += Math.cos(car.angle) * car.speed * dt;
         if (car.x > WORLD_WIDTH + 40) car.x = -40;
@@ -218,6 +231,7 @@ function update(delta) {
       }
     }
   }
+  for (const rival of traffic) if (rival.isRival && rival.route) updateRival(rival, dt);
   updateRace(dt);
 }
 

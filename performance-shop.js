@@ -93,3 +93,13 @@ export function purchaseNextUpgrade(carId, engineId) {
 
   return getEnginePerformance(carId, engineId);
 }
+
+
+// Award campaign credits without exposing the underlying save object.
+export function addCredits(amount) {
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error("Credit award must be positive.");
+  const data = readShopData();
+  data.credits += Math.floor(amount);
+  writeShopData(data);
+  return { credits: data.credits };
+}

@@ -11,7 +11,7 @@ const WORLD_DEPTH = 336;
 const PLAYER_MODEL =
   "./assets/rachels_nissan_350z_nfs_underground_2.glb";
 
-export function createStreetRenderer(canvas, traffic) {
+export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z") {
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: true,
@@ -386,7 +386,7 @@ export function createStreetRenderer(canvas, traffic) {
   });
 
   // Create a temporary car while the real model loads.
-  function createCar(color, isPlayer = false) {
+  function createCar(color, isPlayer = false, carId = "NISSAN_350Z") {
     const group = new THREE.Group();
 
     const bodyMaterial = new THREE.MeshPhysicalMaterial({
@@ -404,8 +404,9 @@ export function createStreetRenderer(canvas, traffic) {
       roughness: 0.65
     });
 
+    const isCompactHatch = carId === "PEUGEOT_206";
     const body = new THREE.Mesh(
-      new THREE.BoxGeometry(2.1, 0.75, 5.2),
+      new THREE.BoxGeometry(isCompactHatch ? 1.95 : 2.1, 0.75, isCompactHatch ? 4.25 : 5.2),
       bodyMaterial
     );
 
@@ -413,7 +414,7 @@ export function createStreetRenderer(canvas, traffic) {
     group.add(body);
 
     const cabin = new THREE.Mesh(
-      new THREE.BoxGeometry(1.55, 0.85, 2.35),
+      new THREE.BoxGeometry(isCompactHatch ? 1.48 : 1.55, isCompactHatch ? 0.9 : 0.85, isCompactHatch ? 2.15 : 2.35),
       new THREE.MeshStandardMaterial({
         color: "#142d3c",
         metalness: 0.4,
@@ -421,18 +422,18 @@ export function createStreetRenderer(canvas, traffic) {
       })
     );
 
-    cabin.position.set(0, 1.55, -0.15);
+    cabin.position.set(0, 1.55, isCompactHatch ? -0.2 : -0.15);
     group.add(cabin);
 
     for (const side of [-1, 1]) {
-      for (const z of [-1.65, 1.65]) {
+      for (const z of (isCompactHatch ? [-1.35, 1.35] : [-1.65, 1.65])) {
         const wheel = new THREE.Mesh(
           new THREE.CylinderGeometry(0.55, 0.55, 0.4, 16),
           darkMaterial
         );
 
         wheel.rotation.z = Math.PI / 2;
-        wheel.position.set(side * 1.08, 0.55, z);
+        wheel.position.set(side * (isCompactHatch ? 1.0 : 1.08), 0.55, z);
         group.add(wheel);
       }
     }
@@ -453,12 +454,12 @@ export function createStreetRenderer(canvas, traffic) {
           headlightMaterial
         );
 
-        headlight.position.set(side * 0.65, 1.05, 2.62);
+        headlight.position.set(side * 0.65, 1.05, isCompactHatch ? 2.14 : 2.62);
         group.add(headlight);
         headlightMeshes.push(headlight);
 
         const light = new THREE.PointLight("#d8efff", 9, 28, 2);
-        light.position.set(side * 0.66, 1.2, 2.8);
+        light.position.set(side * 0.66, 1.2, isCompactHatch ? 2.3 : 2.8);
         light.visible = false;
         group.add(light);
         lights.push(light);
@@ -484,13 +485,13 @@ export function createStreetRenderer(canvas, traffic) {
   }
 
   // Player car
-  const playerCar = createCar("#0876d1", true);
+  const playerCar = createCar(playerCarId === "PEUGEOT_206" ? "#899395" : "#0876d1", true, playerCarId);
   scene.add(playerCar.group);
 
   // Load the real Nissan 350Z from your GitHub assets folder.
   const loader = new GLTFLoader();
 
-  loader.load(
+  if (playerCarId === "NISSAN_350Z") loader.load(
     new URL(PLAYER_MODEL, import.meta.url).href,
 
     gltf => {
@@ -550,7 +551,7 @@ export function createStreetRenderer(canvas, traffic) {
 
     error => {
       console.error(
-        "Nissan 350Z model failed to load. Using fallback car.",
+        "Player car model failed to load. Using fallback car.",
         error
       );
     }

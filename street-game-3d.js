@@ -150,7 +150,7 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
       );
 
       line.position.set(x * GRID, -0.045, z);
-      scene.add(line);
+      fallbackRoadGroup.add(line);
     }
   }
 

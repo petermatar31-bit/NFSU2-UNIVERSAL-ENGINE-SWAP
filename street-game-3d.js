@@ -152,69 +152,171 @@ export function createStreetRenderer(canvas, traffic) {
     }
   }
 
-  // City buildings
+  // Lebanon-inspired city blocks: varied districts, balconies, shopfronts and rooftops.
+  const districtLayout = createLebanonDistrict();
   const buildingColors = [
-    "#777b80",
-    "#91877b",
-    "#687783",
-    "#88736f",
-    "#777d78",
-    "#9a907e"
+    "#b6a18a", "#8f9698", "#c2b49c",
+    "#777e82", "#a58b7c", "#d0c2a8"
   ];
-
   const buildingMaterials = buildingColors.map(color =>
     new THREE.MeshStandardMaterial({
       color,
-      roughness: 0.82,
-      metalness: 0.08
+      roughness: 0.78,
+      metalness: 0.06
     })
   );
+  const windowMaterials = [
+    new THREE.MeshStandardMaterial({ color: "#b9d4df", metalness: 0.42, roughness: 0.2 }),
+    new THREE.MeshStandardMaterial({ color: "#f4c98a", emissive: "#d98239", emissiveIntensity: 0.75, roughness: 0.3 })
+  ];
+  const balconyMaterial = new THREE.MeshStandardMaterial({ color: "#5d6264", metalness: 0.68, roughness: 0.42 });
+  const concreteMaterial = new THREE.MeshStandardMaterial({ color: "#c4b8a3", roughness: 0.94 });
+  const roofMaterial = new THREE.MeshStandardMaterial({ color: "#77736b", roughness: 0.9 });
+  const tankMaterial = new THREE.MeshStandardMaterial({ color: "#8e9898", metalness: 0.25, roughness: 0.5 });
+  const awningMaterials = ["#a84f3e", "#d4b36c", "#456a79", "#8b5748"].map(color =>
+    new THREE.MeshStandardMaterial({ color, roughness: 0.8 })
+  );
 
-  const windowMaterial = new THREE.MeshStandardMaterial({
-    color: "#ffd69a",
-    emissive: "#ff9b42",
-    emissiveIntensity: 1.2,
-    roughness: 0.35
-  });
+  for (const block of districtLayout.blocks) {
+    const x = block.x * GRID + GRID / 2;
+    const z = block.z * GRID + GRID / 2;
+    const { width, depth, height } = block;
 
+    // A raised sidewalk/plaza pad frames each block without changing the road grid.
+    const sidewalk = new THREE.Mesh(
+      new THREE.BoxGeometry(28.2, 0.28, 28.2),
+      concreteMaterial
+    );
+    sidewalk.position.set(x, -0.19, z);
+    sidewalk.receiveShadow = true;
+    scene.add(sidewalk);
+
+    const building = new THREE.Mesh(
+      new THREE.BoxGeometry(width, height, depth),
+      buildingMaterials[block.style]
+    );
+    building.position.set(x, height / 2, z);
+    building.castShadow = true;
+    building.receiveShadow = true;
+    scene.add(building);
+
+    // Roof parapet gives the skyline a more architectural silhouette.
+    const parapet = new THREE.Mesh(
+      new THREE.BoxGeometry(width + 0.35, 0.42, depth + 0.35),
+      roofMaterial
+    );
+    parapet.position.set(x, height + 0.18, z);
+    parapet.castShadow = true;
+    scene.add(parapet);
+
+    const rows = Math.max(2, Math.floor((height - 2.2) / 2.55));
+    const columns = 3;
+    for (let row = 0; row < rows; row++) {
+      const y = 1.65 + row * 2.45;
+      if (y > height - 1.05) continue;
+
+      for (let column = 0; column < columns; column++) {
+        const offset = (column - 1) * (width * 0.29);
+        const lit = (block.x * 7 + block.z * 11 + row * 3 + column) % 4 === 0;
+        const paneMaterial = windowMaterials[lit ? 1 : 0];
+
+        const frontWindow = new THREE.Mesh(
+          new THREE.BoxGeometry(1.35, 1.12, 0.09),
+          paneMaterial
+        );
+        frontWindow.position.set(x + offset, y, z + depth / 2 + 0.07);
+        scene.add(frontWindow);
+
+        const rearWindow = new THREE.Mesh(
+          new THREE.BoxGeometry(1.35, 1.12, 0.09),
+          paneMaterial
+        );
+        rearWindow.position.set(x + offset, y, z - depth / 2 - 0.07);
+        scene.add(rearWindow);
+
+        const sideWindow = new THREE.Mesh(
+          new THREE.BoxGeometry(0.09, 1.12, 1.35),
+          paneMaterial
+        );
+        sideWindow.position.set(x + width / 2 + 0.07, y, z + offset);
+        scene.add(sideWindow);
+      }
+
+      // Repeating balconies are a defining detail of the residential blocks.
+      if (block.balconies && row % 2 === 0) {
+        const balcony = new THREE.Mesh(
+          new THREE.BoxGeometry(width * 0.78, 0.16, 1.05),
+          concreteMaterial
+        );
+        balcony.position.set(x, y - 0.82, z + depth / 2 + 0.55);
+        balcony.castShadow = true;
+        scene.add(balcony);
+
+        const rail = new THREE.Mesh(
+          new THREE.BoxGeometry(width * 0.78, 0.72, 0.08),
+          balconyMaterial
+        );
+        rail.position.set(x, y - 0.43, z + depth / 2 + 1.02);
+        scene.add(rail);
+      }
+    }
+
+    if (block.storefront) {
+      const shopBand = new THREE.Mesh(
+        new THREE.BoxGeometry(width * 0.82, 1.25, 0.16),
+        awningMaterials[block.style % awningMaterials.length]
+      );
+      shopBand.position.set(x, 1.9, z + depth / 2 + 0.13);
+      scene.add(shopBand);
+
+      const shopGlass = new THREE.Mesh(
+        new THREE.BoxGeometry(width * 0.8, 1.45, 0.08),
+        windowMaterials[0]
+      );
+      shopGlass.position.set(x, 0.82, z + depth / 2 + 0.12);
+      scene.add(shopGlass);
+    }
+
+    if (block.rooftop) {
+      const tank = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.9, 0.9, 1.55, 12),
+        tankMaterial
+      );
+      tank.position.set(x + width * 0.25, height + 1.05, z - depth * 0.2);
+      tank.castShadow = true;
+      scene.add(tank);
+
+      const solarPanel = new THREE.Mesh(
+        new THREE.BoxGeometry(2.8, 0.12, 1.55),
+        new THREE.MeshStandardMaterial({ color: "#253d4b", metalness: 0.65, roughness: 0.28 })
+      );
+      solarPanel.position.set(x - width * 0.22, height + 0.48, z + depth * 0.18);
+      solarPanel.rotation.x = -0.16;
+      scene.add(solarPanel);
+
+      const antenna = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.035, 0.055, 2.4, 6),
+        balconyMaterial
+      );
+      antenna.position.set(x - width * 0.3, height + 1.35, z - depth * 0.25);
+      scene.add(antenna);
+    }
+  }
+
+  // Small planted street trees soften the hard city grid.
+  const trunkMaterial = new THREE.MeshStandardMaterial({ color: "#594638", roughness: 1 });
+  const foliageMaterial = new THREE.MeshStandardMaterial({ color: "#42634d", roughness: 1 });
   for (let gx = 0; gx < 10; gx++) {
     for (let gz = 0; gz < 8; gz++) {
-      const x = gx * GRID + GRID / 2;
-      const z = gz * GRID + GRID / 2;
-
-      const height = 8 + ((gx * 7 + gz * 13) % 13);
-      const width = 22.6;
-      const depth = 22.6;
-
-      const building = new THREE.Mesh(
-        new THREE.BoxGeometry(width, height, depth),
-        buildingMaterials[(gx * 3 + gz * 5) % buildingMaterials.length]
-      );
-
-      building.position.set(x, height / 2, z);
-      building.castShadow = true;
-      building.receiveShadow = true;
-      scene.add(building);
-
-      // Windows
-      for (let y = 2.2; y < height - 1; y += 2.5) {
-        for (let column = 0; column < 4; column++) {
-          const offset = (column - 1.5) * 4.2;
-
-          const frontWindow = new THREE.Mesh(
-            new THREE.BoxGeometry(1.25, 0.9, 0.08),
-            windowMaterial
-          );
-
-          frontWindow.position.set(
-            x + offset,
-            y,
-            z + depth / 2 + 0.08
-          );
-
-          scene.add(frontWindow);
-        }
-      }
+      if ((gx + gz) % 3 !== 0) continue;
+      const x = gx * GRID + (gx % 2 ? 14 : 28);
+      const z = gz * GRID + 7;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 2.2, 7), trunkMaterial);
+      trunk.position.set(x, 1.1, z);
+      const crown = new THREE.Mesh(new THREE.SphereGeometry(1.15, 9, 7), foliageMaterial);
+      crown.position.set(x, 2.65, z);
+      crown.castShadow = true;
+      scene.add(trunk, crown);
     }
   }
 

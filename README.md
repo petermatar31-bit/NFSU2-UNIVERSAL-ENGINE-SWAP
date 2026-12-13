@@ -29,6 +29,8 @@ use the on-screen steering, brake and accelerator controls.
   city environment, car paint, engine selection and performance upgrade menus.
 - Performance, Balanced and Cinematic graphics profiles with adjustable shadow
   map resolution.
+- Story campaign: Nabil Khoury, a 23-year-old Bourj Hammoud mechanic, begins with a worn 2004 Peugeot 206 1.4; seven cinematic chapters, six unlockable checkpoint time-trials, rival characters and persistent prize-credit rewards.
+- Character profile, original illustrated portrait, outfit and starter-car presentation, plus a scene-by-scene play/pause cinematic with narration text.
 - Synthesized Web Audio powertrain: RPM-responsive engine tone, automatic gear-shift transients, braking and tire-skid effects. Audio starts only after the player taps the sound control, as required by mobile-browser audio policies.
 - Browser-persisted settings and touch controls.
 

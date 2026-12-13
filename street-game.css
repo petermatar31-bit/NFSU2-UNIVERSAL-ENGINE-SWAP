@@ -338,3 +338,11 @@ button { color: inherit; }
 .cinema-controls{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:0 14px 14px}.cinema-controls button{min-height:34px}
 .race-hud{position:absolute;z-index:4;top:88px;left:50%;display:flex;align-items:center;gap:15px;padding:10px 14px;border:1px solid rgba(240,173,85,.6);background:rgba(5,10,15,.9);transform:translateX(-50%);font-size:9px;letter-spacing:.1em}.race-hud strong{color:var(--accent)}.race-hud b{font-variant-numeric:tabular-nums}
 @media(max-width:700px){.story-overlay{padding:7px}.story-window{max-height:calc(100dvh - 14px);padding:14px}.story-profile{grid-template-columns:104px 1fr;gap:12px}.nabil-portrait{height:136px}.portrait-hair{left:29px}.portrait-face{left:34px}.portrait-neck{left:48px}.portrait-jacket{left:5px}.profile-copy h3{font-size:23px}.profile-copy p{font-size:10px}.race-list{grid-template-columns:1fr}.story-section-title{flex-direction:column}.cinema-scene{min-height:220px;padding:15px}.race-hud{top:112px;gap:8px;padding:8px;font-size:8px}}
+
+.scene-0{background:linear-gradient(115deg,rgba(4,9,15,.1),rgba(4,9,15,.9)),linear-gradient(180deg,#4d6570 0%,#273943 55%,#0b1118 56%,#121a20 100%)}
+.scene-1{background:linear-gradient(115deg,rgba(4,9,15,.1),rgba(4,9,15,.9)),linear-gradient(180deg,#b18a65 0%,#4e4d48 55%,#0b1118 56%,#121a20 100%)}
+.scene-2{background:linear-gradient(115deg,rgba(4,9,15,.1),rgba(4,9,15,.9)),linear-gradient(180deg,#283d58 0%,#16242f 55%,#0b1118 56%,#121a20 100%)}
+.scene-3{background:linear-gradient(115deg,rgba(4,9,15,.1),rgba(4,9,15,.9)),linear-gradient(180deg,#6b5d58 0%,#2d3539 55%,#0b1118 56%,#121a20 100%)}
+.scene-4{background:linear-gradient(115deg,rgba(4,9,15,.1),rgba(4,9,15,.9)),linear-gradient(180deg,#5d6871 0%,#303d42 55%,#0b1118 56%,#121a20 100%)}
+.scene-5{background:linear-gradient(115deg,rgba(4,9,15,.1),rgba(4,9,15,.9)),linear-gradient(180deg,#624d4a 0%,#222d36 55%,#0b1118 56%,#121a20 100%)}
+.scene-6{background:linear-gradient(115deg,rgba(4,9,15,.1),rgba(4,9,15,.9)),linear-gradient(180deg,#7a816e 0%,#384640 55%,#0b1118 56%,#121a20 100%)}

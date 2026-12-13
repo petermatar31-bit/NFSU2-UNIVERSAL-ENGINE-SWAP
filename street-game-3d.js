@@ -170,12 +170,15 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
   const mapLayerPromise = addOpenStreetMapLayer(scene).then(result => {
     if (result.loaded) {
       fallbackRoadGroup.visible = false;
+      proceduralCityGroup.visible = false;
       console.info("Using mapped Lebanon roads", result.counts);
     }
     return result;
   });
 
   // Lebanon-inspired city blocks: varied districts, balconies, shopfronts and rooftops.
+  const proceduralCityGroup = new THREE.Group();
+  proceduralCityGroup.name = "Procedural Lebanon city fallback";
   const districtLayout = createLebanonDistrict();
   const buildingColors = [
     "#b6a18a", "#8f9698", "#c2b49c",
@@ -233,7 +236,7 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
     );
     sidewalk.position.set(x, -0.19, z);
     sidewalk.receiveShadow = true;
-    scene.add(sidewalk);
+    proceduralCityGroup.add(sidewalk);
 
     const building = new THREE.Mesh(
       new THREE.BoxGeometry(width, height, depth),
@@ -242,7 +245,7 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
     building.position.set(x, height / 2, z);
     building.castShadow = true;
     building.receiveShadow = true;
-    scene.add(building);
+    proceduralCityGroup.add(building);
 
     // Roof parapet gives the skyline a more architectural silhouette.
     const parapet = new THREE.Mesh(
@@ -251,7 +254,7 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
     );
     parapet.position.set(x, height + 0.18, z);
     parapet.castShadow = true;
-    scene.add(parapet);
+    proceduralCityGroup.add(parapet);
 
     const rows = Math.max(2, Math.floor((height - 2.2) / 2.55));
     const columns = 3;
@@ -278,14 +281,14 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
         );
         balcony.position.set(x, y - 0.82, z + depth / 2 + 0.55);
         balcony.castShadow = true;
-        scene.add(balcony);
+        proceduralCityGroup.add(balcony);
 
         const rail = new THREE.Mesh(
           new THREE.BoxGeometry(width * 0.78, 0.72, 0.08),
           balconyMaterial
         );
         rail.position.set(x, y - 0.43, z + depth / 2 + 1.02);
-        scene.add(rail);
+        proceduralCityGroup.add(rail);
       }
     }
 
@@ -295,14 +298,14 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
         awningMaterials[block.style % awningMaterials.length]
       );
       shopBand.position.set(x, 1.9, z + depth / 2 + 0.13);
-      scene.add(shopBand);
+      proceduralCityGroup.add(shopBand);
 
       const shopGlass = new THREE.Mesh(
         new THREE.BoxGeometry(width * 0.8, 1.45, 0.08),
         windowMaterials[0]
       );
       shopGlass.position.set(x, 0.82, z + depth / 2 + 0.12);
-      scene.add(shopGlass);
+      proceduralCityGroup.add(shopGlass);
     }
 
     if (block.rooftop) {
@@ -312,7 +315,7 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
       );
       tank.position.set(x + width * 0.25, height + 1.05, z - depth * 0.2);
       tank.castShadow = true;
-      scene.add(tank);
+      proceduralCityGroup.add(tank);
 
       const solarPanel = new THREE.Mesh(
         new THREE.BoxGeometry(2.8, 0.12, 1.55),
@@ -320,21 +323,21 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
       );
       solarPanel.position.set(x - width * 0.22, height + 0.48, z + depth * 0.18);
       solarPanel.rotation.x = -0.16;
-      scene.add(solarPanel);
+      proceduralCityGroup.add(solarPanel);
 
       const antenna = new THREE.Mesh(
         new THREE.CylinderGeometry(0.035, 0.055, 2.4, 6),
         balconyMaterial
       );
       antenna.position.set(x - width * 0.3, height + 1.35, z - depth * 0.25);
-      scene.add(antenna);
+      proceduralCityGroup.add(antenna);
     }
   }
 
   for (let i = 0; i < windowInstances.length; i++) {
     windowInstances[i].count = windowCounts[i];
     windowInstances[i].instanceMatrix.needsUpdate = true;
-    scene.add(windowInstances[i]);
+    proceduralCityGroup.add(windowInstances[i]);
   }
 
   // Small planted street trees soften the hard city grid.
@@ -350,7 +353,7 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
       const crown = new THREE.Mesh(new THREE.SphereGeometry(1.15, 9, 7), foliageMaterial);
       crown.position.set(x, 2.65, z);
       crown.castShadow = true;
-      scene.add(trunk, crown);
+      proceduralCityGroup.add(trunk, crown);
     }
   }
 
@@ -387,10 +390,12 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
 
         lamp.position.set(x - side * 1.1, 5.7, z);
 
-        scene.add(pole, lamp);
+        proceduralCityGroup.add(pole, lamp);
       }
     }
   }
+
+  scene.add(proceduralCityGroup);
 
   // Shared reflection target is created before fallback cars are constructed.
   const environmentTarget = new THREE.WebGLCubeRenderTarget(128, {

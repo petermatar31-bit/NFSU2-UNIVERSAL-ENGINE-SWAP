@@ -214,6 +214,8 @@ export async function addOpenStreetMapLayer(scene) {
     );
     const facadeCounts = [0, 0];
     const facadeDummy = new THREE.Object3D();
+    const rooftopSites = [];
+    const solarSites = [];
     const putFacadeWindow = (x, y, z, rotationY, lit) => {
       const materialIndex = lit ? 1 : 0;
       const index = facadeCounts[materialIndex]++;
@@ -239,6 +241,9 @@ export async function addOpenStreetMapLayer(scene) {
       const columnsX = Math.min(9, Math.max(1, Math.floor(width / 2.3)));
       const columnsZ = Math.min(9, Math.max(1, Math.floor(depth / 2.3)));
       const id = Number(String(building.id ?? 0).replace(/\D/g, "").slice(-5)) || 0;
+      // Lebanese residential rooftops commonly carry water tanks and solar arrays.
+      if (id % 3 === 0) rooftopSites.push({ x: minX + width * 0.28, z: minZ + depth * 0.28, y: height + 0.58 });
+      if (id % 4 === 0 && width > 5 && depth > 4) solarSites.push({ x: minX + width * 0.66, z: minZ + depth * 0.62, y: height + 0.16, rotation: (id % 8) * Math.PI / 4 });
       for (let floor = 0; floor < floors; floor++) {
         const y = 1.65 + floor * 2.8;
         for (let column = 0; column < columnsX; column++) {
@@ -255,6 +260,39 @@ export async function addOpenStreetMapLayer(scene) {
         }
       }
     }
+    if (rooftopSites.length) {
+      const tankMaterial = new THREE.MeshStandardMaterial({ color: "#aeb8b6", metalness: 0.18, roughness: 0.58 });
+      const tankInstances = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.58, 0.58, 1.16, 10), tankMaterial, rooftopSites.length);
+      const roofDummy = new THREE.Object3D();
+      rooftopSites.forEach((site, index) => {
+        roofDummy.position.set(site.x, site.y, site.z);
+        roofDummy.rotation.set(0, 0, 0);
+        roofDummy.scale.set(1, 1, 1);
+        roofDummy.updateMatrix();
+        tankInstances.setMatrixAt(index, roofDummy.matrix);
+      });
+      tankInstances.instanceMatrix.needsUpdate = true;
+      layer.add(tankInstances);
+    }
+    if (solarSites.length) {
+      const solarMaterial = new THREE.MeshStandardMaterial({ color: "#203c50", metalness: 0.72, roughness: 0.24, emissive: "#071521", emissiveIntensity: 0.12 });
+      const solarInstances = new THREE.InstancedMesh(new THREE.BoxGeometry(2.15, 0.12, 1.25), solarMaterial, solarSites.length);
+      const panelFrame = new THREE.InstancedMesh(new THREE.BoxGeometry(2.28, 0.08, 1.36), new THREE.MeshStandardMaterial({ color: "#737c7e", metalness: 0.65, roughness: 0.5 }), solarSites.length);
+      solarSites.forEach((site, index) => {
+        facadeDummy.position.set(site.x, site.y, site.z);
+        facadeDummy.rotation.set(-0.12, site.rotation, 0);
+        facadeDummy.scale.set(1, 1, 1);
+        facadeDummy.updateMatrix();
+        solarInstances.setMatrixAt(index, facadeDummy.matrix);
+        facadeDummy.position.y = site.y - 0.06;
+        facadeDummy.updateMatrix();
+        panelFrame.setMatrixAt(index, facadeDummy.matrix);
+      });
+      solarInstances.instanceMatrix.needsUpdate = true;
+      panelFrame.instanceMatrix.needsUpdate = true;
+      layer.add(panelFrame, solarInstances);
+    }
+
     for (let i = 0; i < facadeInstances.length; i++) {
       facadeInstances[i].count = facadeCounts[i];
       facadeInstances[i].instanceMatrix.needsUpdate = true;

@@ -54,6 +54,7 @@ let activePanel = "";
 let cameraMode = "chase";
 let currentGear = 1;
 let lastSkidSound = 0;
+let lastBrakeSound = 0;
 let soundPreview = null;
 let lastFrame = 0;
 let simulationAccumulator = 0;
@@ -156,7 +157,7 @@ function update(delta) {
   const ratio = Math.abs(player.speed) / Math.max(1, maxSpeed);
   const nextGear = player.speed < -2 ? -1 : Math.min(6, Math.max(1, Math.floor(ratio * 6) + 1));
   if (nextGear !== currentGear) { if (soundPreview && nextGear > 0 && currentGear > 0) soundPreview.playEffect("shift", 0.9); currentGear = nextGear; }
-  if (soundPreview && braking && previousSpeed > 35 && Math.abs(player.speed) < previousSpeed - 1.5) soundPreview.playEffect("brake", 0.45);
+  if (soundPreview && braking && previousSpeed > 35 && Math.abs(player.speed) < previousSpeed - 1.5 && performance.now() - lastBrakeSound > 550) { soundPreview.playEffect("brake", 0.45); lastBrakeSound = performance.now(); }
   player.angle += steering * (0.8 + Math.min(Math.abs(player.speed) / 100, 1.15)) * dt * Math.sign(player.speed || 1);
   const nextX = player.x + Math.cos(player.angle) * player.speed * dt;
   const nextY = player.y + Math.sin(player.angle) * player.speed * dt;
@@ -337,6 +338,10 @@ function setTraffic(value) {
 
 document.querySelector("#time-toggle").addEventListener("click", () => setNight(!settings.night));
 document.querySelector("#traffic-toggle").addEventListener("click", () => setTraffic(!settings.traffic));
+document.querySelector("#map-toggle").addEventListener("click", () => {
+  const map = document.querySelector("#regional-map");
+  map.hidden = !map.hidden;
+});
 document.querySelector("#camera-toggle").addEventListener("click", () => {
   cameraMode = cameraMode === "chase" ? "hood" : "chase";
   streetRenderer.setCameraMode(cameraMode);

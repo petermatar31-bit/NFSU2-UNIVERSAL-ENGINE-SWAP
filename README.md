@@ -29,14 +29,14 @@ use the on-screen steering, brake and accelerator controls.
   city environment, car paint, engine selection and performance upgrade menus.
 - Performance, Balanced and Cinematic graphics profiles with adjustable shadow
   map resolution.
-- Story campaign: Nabil Khoury, a 23-year-old Bourj Hammoud mechanic, begins with a worn 2004 Peugeot 206 1.4; seven cinematic chapters, six unlockable checkpoint time-trials, rival characters and persistent prize-credit rewards.
-- Character profile, original illustrated portrait, outfit and starter-car presentation, plus a scene-by-scene play/pause cinematic with narration text and optional browser speech voiceover. Race checkpoints include a direction arrow and distance.
+- Story campaign: Alfred Matar, a 23-year-old mechanic from Sahel Alma in Jounieh, begins with a faded-black BMW M3 E30 featuring a mismatched front bumper, scraped rear quarter and basic steel wheels. The expanded narrative contains 25 chapters and 25 sequential checkpoint events, rival characters and persistent prize-credit rewards.
+- Character profile, original illustrated portrait, outfit and starter-car presentation, plus a 25-scene play/pause cinematic with narration text and optional browser speech voiceover. Race checkpoints include a direction arrow and distance.
 - Synthesized Web Audio powertrain: RPM-responsive engine tone, automatic gear-shift transients, braking and tire-skid effects. Audio starts only after the player taps the sound control, as required by mobile-browser audio policies.
 - Browser-persisted settings and touch controls.
 
 ## Engineering status
 
-This is an evolving original browser game, not a one-to-one reproduction of
+The 25-chapter/25-event campaign is an expanded content foundation; a verified 50-hour completion time is not yet implemented or measured. The existing checkpoint routes still use a stylized prototype road grid. The city is not yet a 100%-accurate, surveyed Lebanon map: that requires licensed/authoritative geographic road and building datasets, terrain/elevation data, landmark references and extensive location-by-location validation. This is an evolving original browser game, not a one-to-one reproduction of
 Need for Speed Underground 2. The current city is a stylized Lebanon-inspired
 fictional environment, not a surveyed geographic map. The project should use
 original or properly licensed code, models, textures, sounds and other assets;

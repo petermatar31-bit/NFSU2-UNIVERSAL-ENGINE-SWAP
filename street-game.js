@@ -60,6 +60,13 @@ let lastSkidSound = 0;
 let lastBrakeSound = 0;
 let activeRace = null;
 let completedRaces = readCompletedRaces();
+if (!localStorage.getItem(STORY_KEY)) {
+  selectedCarId = DEFAULT_CAR_ID;
+  settings.paint = PAINTS[0].color;
+  settings.night = true;
+  saveSettings();
+  try { localStorage.setItem(STORY_KEY, "[]"); } catch { /* Campaign still runs for this session. */ }
+}
 let cinemaIndex = 0;
 let cinemaPlaying = false;
 let cinemaVoiceEnabled = false;
@@ -582,4 +589,5 @@ requestAnimationFrame(frame);
 window.setTimeout(() => {
   loadingScreen.classList.add("is-done");
   loadingScreen.setAttribute("aria-hidden", "true");
+  if (completedRaces.length === 0) openStory();
 }, 1800);

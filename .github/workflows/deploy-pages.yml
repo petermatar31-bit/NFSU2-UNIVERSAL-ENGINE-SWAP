@@ -30,6 +30,11 @@ jobs:
       - name: Download game files
         uses: actions/checkout@v4
 
+      - name: Install OSM regional extract tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y osmium-tool
+
       - name: Build real Sahel Alma–Jounieh map from OpenStreetMap
         run: node tools/build-lebanon-map.mjs
 

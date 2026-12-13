@@ -126,7 +126,7 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
     road.rotation.x = -Math.PI / 2;
     road.receiveShadow = true;
     road.position.set(x, -0.12, z);
-    scene.add(road);
+    fallbackRoadGroup.add(road);
   }
 
   for (let x = 0; x <= 9; x++) {
@@ -162,9 +162,18 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
       );
 
       line.position.set(x, -0.045, z * GRID);
-      scene.add(line);
+      fallbackRoadGroup.add(line);
     }
   }
+
+  scene.add(fallbackRoadGroup);
+  const mapLayerPromise = addOpenStreetMapLayer(scene).then(result => {
+    if (result.loaded) {
+      fallbackRoadGroup.visible = false;
+      console.info("Using mapped Lebanon roads", result.counts);
+    }
+    return result;
+  });
 
   // Lebanon-inspired city blocks: varied districts, balconies, shopfronts and rooftops.
   const districtLayout = createLebanonDistrict();

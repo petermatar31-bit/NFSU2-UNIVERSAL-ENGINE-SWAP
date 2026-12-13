@@ -14,6 +14,7 @@ import { createEngineAudioPreview } from "./engine-audio.js";
 import { addCredits } from "./performance-shop.js";
 import { PROTAGONIST, STORY_CHAPTERS, RACE_EVENTS } from "./story-data.js";
 import { createStreetRenderer } from "./street-game-3d.js";
+import { loadRoadNetwork, isOnMappedRoad } from "./road-network.js";
 
 const DEFAULT_CAR_ID = "BMW_M3_E30";
 const GRID = 420;
@@ -87,6 +88,11 @@ const held = new Set();
 const player = { x: 2130, y: 1680, angle: -Math.PI / 2, speed: 0 };
 const traffic = createTraffic();
 const streetRenderer = createStreetRenderer(canvas, traffic, selectedCarId);
+let mappedRoads = null;
+loadRoadNetwork().then(network => {
+  mappedRoads = network;
+  if (network) showToast("OpenStreetMap roads connected to driving physics.");
+}).catch(error => console.warn("Mapped road physics unavailable; using fallback roads.", error));
 
 function readCompletedRaces() {
   try { const value = JSON.parse(localStorage.getItem(STORY_KEY) || "[]"); return Array.isArray(value) ? value.filter(id => RACE_EVENTS.some(event => event.id === id)) : []; } catch { return []; }
@@ -165,6 +171,7 @@ function resizeCanvas() {
 }
 
 function onRoad(x, y) {
+  if (mappedRoads) return isOnMappedRoad(mappedRoads, x, y);
   const dx = Math.abs(x - Math.round(x / GRID) * GRID);
   const dy = Math.abs(y - Math.round(y / GRID) * GRID);
   return Math.min(dx, dy) < ROAD_WIDTH * 0.52;

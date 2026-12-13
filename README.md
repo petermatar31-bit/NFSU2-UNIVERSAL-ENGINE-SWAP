@@ -1,36 +1,38 @@
-# Midnight Beirut — Street Run
+# NEED FOR LEBANON,RACING WORLD
 
-A free, original 3D browser driving prototype with a fictional Beirut-inspired
-city grid and a third-person chase camera. It runs on desktop and mobile
-browsers without a game download.
+An original mobile-and-desktop 3D street-racing project inspired by the visual
+language and tuning culture of early-2000s underground racing games. The game
+keeps its existing 10 × 8 free-roam road grid and develops it into a
+Lebanon-inspired urban environment.
 
-## Play
+## Run locally
 
-From this directory, start a local server:
+Start a local static server from the repository root:
 
 ```sh
 python3 -m http.server 8000
 ```
 
-Open `http://localhost:8000`. Drive with **WASD** or the arrow keys; on phones,
-use the on-screen steering, brake, and accelerator buttons.
+Open `http://localhost:8000`. Use WASD or arrow keys on desktop; on phones,
+use the on-screen steering, brake and accelerator controls.
 
-## Prototype features
+## Current systems
 
-- Third-person 3D free drive with moving traffic, a coast-side city grid, and
-  day/night lighting.
-- Original procedural 3D cars and city blocks with night lighting, detailed
-  streets, a coast-side environment, and paint selection for the 29-car roster.
-- Performance, graphics, and body-shop panels.
-- Engine swaps and three upgrade stages using the existing engine-swap
-  controller and performance-shop modules.
-- Synthesized Web Audio engine preview; it is not a recording of a real car.
-- Engine selection, upgrades, paint, traffic, and display settings saved in
-  browser storage.
+- Three.js real-time 3D renderer with a third-person chase camera.
+- Procedural Lebanon-inspired city districts with varied building heights,
+  facade windows, balconies, shopfronts, rooftop water tanks, solar panels,
+  antennas, sidewalks and street trees.
+- Existing road-grid coordinates and free-roam simulation retained.
+- Day/night lighting, traffic, car paint, engine selection and performance
+  upgrade menus.
+- Browser-persisted settings and touch controls.
 
-This is a lightweight, stylized 3D prototype, not a geographically accurate
-Lebanon map or a production-scale racing game. Scene models are original
-procedural geometry; the existing car roster is reference data and is not
-accompanied by game models or textures. Three.js is bundled locally under its
-MIT license. Engine specifications in the catalogue are approximate reference
-values. No commercial game files or extracted game assets are included.
+## Engineering status
+
+This is an evolving original browser game, not a one-to-one reproduction of
+Need for Speed Underground 2. The current city is a stylized Lebanon-inspired
+fictional environment, not a surveyed geographic map. The project should use
+original or properly licensed code, models, textures, sounds and other assets;
+commercial game source files and extracted proprietary assets are not included.
+
+The bundled Three.js files are distributed under their included MIT license.

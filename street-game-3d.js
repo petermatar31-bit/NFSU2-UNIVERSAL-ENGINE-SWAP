@@ -491,6 +491,74 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
       );
       rearPlate.position.set(0, 0.78, -2.29);
       group.add(rearPlate);
+
+      // E30-specific bodywork: squared glass, front kidney grille, twin round
+      // lamps, wheel-arch lips, door seams and period-correct trim.
+      const trim = new THREE.MeshStandardMaterial({ color: "#171b1e", metalness: 0.58, roughness: 0.48 });
+      const chrome = new THREE.MeshStandardMaterial({ color: "#aeb4b5", metalness: 0.82, roughness: 0.28 });
+      const glass = new THREE.MeshPhysicalMaterial({ color: "#172d3a", metalness: 0.22, roughness: 0.12, transparent: true, opacity: 0.84, clearcoat: 0.8 });
+      const lampGlass = new THREE.MeshPhysicalMaterial({ color: "#d9e5e7", roughness: 0.16, metalness: 0.12, clearcoat: 1 });
+      const redLens = new THREE.MeshStandardMaterial({ color: "#8f2024", emissive: "#300609", roughness: 0.25 });
+      const addDetail = (geometry, material, position, rotation = null) => {
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(position[0], position[1], position[2]);
+        if (rotation) mesh.rotation.set(rotation[0], rotation[1], rotation[2]);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        group.add(mesh);
+        return mesh;
+      };
+
+      // Hood, trunk and subtle pressed-metal ridges.
+      addDetail(new THREE.BoxGeometry(1.78, 0.055, 1.15), bodyMaterial, [0, 1.245, 1.55]);
+      addDetail(new THREE.BoxGeometry(1.78, 0.05, 0.72), bodyMaterial, [0, 1.245, -1.78]);
+      for (const side of [-1, 1]) {
+        addDetail(new THREE.BoxGeometry(0.035, 0.025, 1.0), trim, [side * 0.68, 1.28, 1.53]);
+      }
+
+      // E30's upright windscreen and four distinct side-glass panels.
+      addDetail(new THREE.BoxGeometry(1.48, 0.62, 0.055), glass, [0, 1.78, 0.88], [-0.42, 0, 0]);
+      addDetail(new THREE.BoxGeometry(1.48, 0.55, 0.055), glass, [0, 1.78, -1.15], [0.38, 0, 0]);
+      for (const side of [-1, 1]) {
+        addDetail(new THREE.BoxGeometry(0.055, 0.58, 0.88), glass, [side * 0.83, 1.78, 0.18]);
+        addDetail(new THREE.BoxGeometry(0.055, 0.54, 0.78), glass, [side * 0.83, 1.77, -0.86]);
+        addDetail(new THREE.BoxGeometry(0.09, 0.16, 0.24), trim, [side * 1.12, 1.32, 0.2]);
+        addDetail(new THREE.BoxGeometry(0.045, 0.035, 0.42), chrome, [side * 1.075, 1.08, -0.12]);
+        addDetail(new THREE.BoxGeometry(0.045, 0.035, 0.38), trim, [side * 1.075, 1.08, -0.62]);
+        // Distinct wheel-arch rings sit around the existing steel wheels.
+        for (const z of [-1.48, 1.48]) {
+          addDetail(new THREE.TorusGeometry(0.61, 0.045, 7, 24), trim, [side * 1.105, 0.57, z], [0, Math.PI / 2, 0]);
+        }
+        addDetail(new THREE.BoxGeometry(0.08, 0.08, 0.24), trim, [side * 1.12, 1.35, 1.05]);
+      }
+
+      // Twin round headlights and the narrow twin-kidney grille.
+      for (const side of [-1, 1]) {
+        for (const offset of [-0.25, 0.25]) {
+          addDetail(new THREE.CylinderGeometry(0.19, 0.19, 0.075, 20), trim, [side * 0.65 + offset * 0.5, 0.99, 2.285], [Math.PI / 2, 0, 0]);
+          addDetail(new THREE.CylinderGeometry(0.145, 0.145, 0.082, 20), lampGlass, [side * 0.65 + offset * 0.5, 0.99, 2.33], [Math.PI / 2, 0, 0]);
+        }
+      }
+      for (const side of [-1, 1]) {
+        addDetail(new THREE.BoxGeometry(0.19, 0.34, 0.045), trim, [side * 0.115, 0.96, 2.31]);
+      }
+      addDetail(new THREE.BoxGeometry(1.5, 0.07, 0.045), chrome, [0, 0.73, 2.315]);
+      addDetail(new THREE.BoxGeometry(1.65, 0.1, 0.06), trim, [0, 0.48, 2.33]);
+
+      // Rear light clusters, black window seals and a low, squared rear valance.
+      for (const side of [-1, 1]) {
+        addDetail(new THREE.BoxGeometry(0.48, 0.25, 0.07), trim, [side * 0.72, 0.99, -2.31]);
+        addDetail(new THREE.BoxGeometry(0.2, 0.19, 0.08), redLens, [side * 0.82, 1.0, -2.36]);
+        addDetail(new THREE.BoxGeometry(0.12, 0.19, 0.08), chrome, [side * 0.63, 1.0, -2.36]);
+      }
+      addDetail(new THREE.BoxGeometry(1.7, 0.12, 0.1), trim, [0, 0.48, -2.32]);
+      addDetail(new THREE.BoxGeometry(0.18, 0.12, 0.16), chrome, [-0.62, 0.48, -2.39]);
+
+      // Door shut-lines and a restrained black side skirt complete the boxy profile.
+      for (const side of [-1, 1]) {
+        addDetail(new THREE.BoxGeometry(0.018, 0.42, 1.05), trim, [side * 1.064, 0.92, -0.1]);
+        addDetail(new THREE.BoxGeometry(0.045, 0.13, 1.55), trim, [side * 1.09, 0.39, 0]);
+      }
     }
 
     const lights = [];

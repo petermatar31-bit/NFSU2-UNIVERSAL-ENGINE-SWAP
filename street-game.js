@@ -70,7 +70,7 @@ let toastTimer;
 const held = new Set();
 const player = { x: 2130, y: 1680, angle: -Math.PI / 2, speed: 0 };
 const traffic = createTraffic();
-const streetRenderer = createStreetRenderer(canvas, traffic);
+const streetRenderer = createStreetRenderer(canvas, traffic, selectedCarId);
 
 function readCompletedRaces() {
   try { const value = JSON.parse(localStorage.getItem(STORY_KEY) || "[]"); return Array.isArray(value) ? value.filter(id => RACE_EVENTS.some(event => event.id === id)) : []; } catch { return []; }

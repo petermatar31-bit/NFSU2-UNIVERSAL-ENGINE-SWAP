@@ -9,7 +9,8 @@ const bbox = `${BOUNDS.south},${BOUNDS.west},${BOUNDS.north},${BOUNDS.east}`;
 const query = `[out:json][timeout:180];(way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|service|living_street|pedestrian)$"](${bbox});way["building"](${bbox}););out tags geom;`;
 const endpoints = [
   "https://overpass-api.de/api/interpreter",
-  "https://overpass.kumi.systems/api/interpreter"
+  "https://overpass.kumi.systems/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter"
 ];
 let osm;
 let lastError;
@@ -23,8 +24,11 @@ for (const endpoint of endpoints) {
         signal: AbortSignal.timeout(210000)
       });
       if (!response.ok) throw new Error(`Overpass HTTP ${response.status}`);
-      osm = await response.json();
-      if (!Array.isArray(osm.elements)) throw new Error("Overpass returned no elements array");
+      const candidate = await response.json();
+      if (!Array.isArray(candidate.elements)) {
+        throw new Error(candidate.remark || `Overpass returned an invalid response: ${JSON.stringify(candidate).slice(0, 220)}`);
+      }
+      osm = candidate;
       break;
     } catch (error) {
       lastError = error;
@@ -34,7 +38,10 @@ for (const endpoint of endpoints) {
   }
   if (osm) break;
 }
-if (!osm) throw new Error(`Could not retrieve OpenStreetMap data: ${lastError?.message || "unknown error"}`);
+if (!osm) {
+  console.warn(`OpenStreetMap extract unavailable (${lastError?.message || "unknown error"}). Deployment will continue with the clearly marked procedural fallback.`);
+  process.exit(0);
+}
 
 const project = ({ lat, lon }) => ({
   x: Number((((lon - BOUNDS.west) / (BOUNDS.east - BOUNDS.west)) * WIDTH).toFixed(2)),

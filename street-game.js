@@ -11,15 +11,17 @@ import {
   purchaseNextUpgrade
 } from "./performance-shop.js";
 import { createEngineAudioPreview } from "./engine-audio.js";
+import { addCredits } from "./performance-shop.js";
+import { PROTAGONIST, STORY_CHAPTERS, RACE_EVENTS } from "./story-data.js";
 import { createStreetRenderer } from "./street-game-3d.js";
 
-const DEFAULT_CAR_ID = "NISSAN_350Z";
+const DEFAULT_CAR_ID = "PEUGEOT_206";
 const GRID = 420;
 const ROAD_WIDTH = 154;
 const WORLD_WIDTH = 4200;
 const WORLD_HEIGHT = 3360;
 const PAINTS = [
-  { name: "Midnight blue", color: "#1778cb" },
+  { name: "Worn silver", color: "#899395" },
   { name: "Signal red", color: "#e13d44" },
   { name: "Pearl white", color: "#e8e8df" },
   { name: "Violet", color: "#9b5de5" },
@@ -33,6 +35,7 @@ const SOUND = {
   8: "V8"
 };
 const SETTINGS_KEY = "midnight-beirut-settings:v1";
+const STORY_KEY = "nflrw-story-progress:v1";
 
 const canvas = document.querySelector("#city");
 const speedElement = document.querySelector("#speed");
@@ -55,6 +58,11 @@ let cameraMode = "chase";
 let currentGear = 1;
 let lastSkidSound = 0;
 let lastBrakeSound = 0;
+let activeRace = null;
+let completedRaces = readCompletedRaces();
+let cinemaIndex = 0;
+let cinemaPlaying = false;
+let cinemaTimer = null;
 let soundPreview = null;
 let lastFrame = 0;
 let simulationAccumulator = 0;
@@ -63,6 +71,12 @@ const held = new Set();
 const player = { x: 2130, y: 1680, angle: -Math.PI / 2, speed: 0 };
 const traffic = createTraffic();
 const streetRenderer = createStreetRenderer(canvas, traffic);
+
+function readCompletedRaces() {
+  try { const value = JSON.parse(localStorage.getItem(STORY_KEY) || "[]"); return Array.isArray(value) ? value.filter(id => RACE_EVENTS.some(event => event.id === id)) : []; } catch { return []; }
+}
+
+function saveCompletedRaces() { try { localStorage.setItem(STORY_KEY, JSON.stringify(completedRaces)); } catch { showToast("Campaign progress could not be saved."); } }
 
 function readSettings() {
   try {
@@ -181,6 +195,7 @@ function update(delta) {
       }
     }
   }
+  updateRace(dt);
 }
 
 function frame(time) {
@@ -199,6 +214,7 @@ function frame(time) {
     trafficEnabled: settings.traffic
   });
   updateHud();
+  if (activeRace) document.querySelector("#race-time").textContent = formatRaceTime(activeRace.elapsed);
   if (soundPreview) {
     const engine = currentEngine();
     const rpm = 850 + Math.min(Math.abs(player.speed) * (currentGear < 0 ? 19 : 24 / Math.max(1, currentGear)), engine.rpmLimit - 850);
@@ -207,6 +223,107 @@ function frame(time) {
     if ((held.has("left") || held.has("right")) && Math.abs(player.speed) > 85 && now - lastSkidSound > 850) { soundPreview.playEffect("skid", Math.min(1, Math.abs(player.speed) / 180)); lastSkidSound = now; }
   }
   requestAnimationFrame(frame);
+}
+
+
+function formatRaceTime(seconds) {
+  const total = Math.max(0, Math.floor(seconds));
+  return String(Math.floor(total / 60)).padStart(2, "0") + ":" + String(total % 60).padStart(2, "0");
+}
+
+function renderCampaign() {
+  const list = document.querySelector("#race-list");
+  document.querySelector("#campaign-progress").textContent = completedRaces.length + " / " + RACE_EVENTS.length + " EVENTS WON";
+  list.innerHTML = RACE_EVENTS.map((event, index) => {
+    const unlocked = index === 0 || completedRaces.includes(RACE_EVENTS[index - 1].id);
+    const won = completedRaces.includes(event.id);
+    return '<article class="race-card' + (unlocked ? "" : " locked") + '"><small>EVENT ' + String(index + 1).padStart(2, "0") + ' · ' + event.district + '</small><strong>' + event.name + '</strong><p>' + event.description + '</p><p>PRIZE: ' + event.reward.toLocaleString() + ' CR · TIME LIMIT: ' + event.timeLimit + ' SEC</p><button type="button" data-race="' + event.id + '"' + (unlocked && !won ? "" : " disabled") + '>' + (won ? "COMPLETED ✓" : unlocked ? "START EVENT" : "LOCKED") + '</button></article>';
+  }).join("");
+  list.querySelectorAll("[data-race]").forEach(button => button.addEventListener("click", () => startRace(button.dataset.race)));
+}
+
+function openStory() {
+  held.clear();
+  document.querySelector("#story-overlay").hidden = false;
+  document.querySelector("#cinematic-player").hidden = true;
+  renderCampaign();
+}
+
+function startRace(id) {
+  const index = RACE_EVENTS.findIndex(event => event.id === id);
+  const event = RACE_EVENTS[index];
+  if (!event || (index > 0 && !completedRaces.includes(RACE_EVENTS[index - 1].id))) return;
+  if (activeRace) return;
+  const origin = { x: player.x, y: player.y };
+  const checkpoints = event.route.map(point => ({ x: origin.x + point[0], y: origin.y + point[1] }));
+  activeRace = { event, checkpoints, checkpoint: 0, elapsed: 0 };
+  document.querySelector("#story-overlay").hidden = true;
+  document.querySelector("#race-hud").hidden = false;
+  document.querySelector("#race-name").textContent = event.name;
+  document.querySelector("#race-checkpoint").textContent = "CHECKPOINT 1 / " + checkpoints.length;
+  showToast("Race started: " + event.name + ". Hit every checkpoint!");
+}
+
+function finishRace(won) {
+  if (!activeRace) return;
+  const event = activeRace.event;
+  activeRace = null;
+  document.querySelector("#race-hud").hidden = true;
+  if (won) {
+    if (!completedRaces.includes(event.id)) completedRaces.push(event.id);
+    saveCompletedRaces();
+    addCredits(event.reward);
+    updateHud();
+    showToast("EVENT WON! +" + event.reward.toLocaleString() + " credits.");
+    openStory();
+  } else {
+    showToast("TIME UP. Tune the Peugeot and try the event again.");
+  }
+}
+
+function updateRace(dt) {
+  if (!activeRace) return;
+  activeRace.elapsed += dt;
+  if (activeRace.elapsed > activeRace.event.timeLimit) { finishRace(false); return; }
+  const target = activeRace.checkpoints[activeRace.checkpoint];
+  if (Math.hypot(player.x - target.x, player.y - target.y) < 88) {
+    activeRace.checkpoint += 1;
+    if (activeRace.checkpoint >= activeRace.checkpoints.length) { finishRace(true); return; }
+    document.querySelector("#race-checkpoint").textContent = "CHECKPOINT " + (activeRace.checkpoint + 1) + " / " + activeRace.checkpoints.length;
+    showToast("Checkpoint " + activeRace.checkpoint + " cleared.");
+  }
+}
+
+function stopCinematic() {
+  cinemaPlaying = false;
+  if (cinemaTimer) window.clearTimeout(cinemaTimer);
+  cinemaTimer = null;
+  document.querySelector("#cinema-play").textContent = "▶ PLAY";
+}
+
+function showCinematicScene(index) {
+  cinemaIndex = Math.max(0, Math.min(STORY_CHAPTERS.length - 1, index));
+  const chapter = STORY_CHAPTERS[cinemaIndex];
+  document.querySelector("#cinema-location").textContent = chapter.location.toUpperCase();
+  document.querySelector("#cinema-chapter").textContent = "CHAPTER " + String(cinemaIndex + 1).padStart(2, "0") + " / " + STORY_CHAPTERS.length;
+  document.querySelector("#cinema-title").textContent = chapter.title;
+  document.querySelector("#cinema-subtitle").textContent = chapter.subtitle;
+  document.querySelector("#cinema-narration").textContent = chapter.text;
+  document.querySelector("#cinema-progress").style.width = ((cinemaIndex + 1) / STORY_CHAPTERS.length * 100) + "%";
+  document.querySelector("#cinema-scene").className = "cinema-scene scene-" + cinemaIndex;
+}
+
+function playCinematic() {
+  if (cinemaPlaying) { stopCinematic(); return; }
+  cinemaPlaying = true;
+  document.querySelector("#cinema-play").textContent = "Ⅱ PAUSE";
+  const advance = () => {
+    if (!cinemaPlaying) return;
+    if (cinemaIndex >= STORY_CHAPTERS.length - 1) { stopCinematic(); return; }
+    showCinematicScene(cinemaIndex + 1);
+    cinemaTimer = window.setTimeout(advance, 6500);
+  };
+  cinemaTimer = window.setTimeout(advance, 6500);
 }
 
 function openPanel(type) {
@@ -336,6 +453,17 @@ function setTraffic(value) {
   saveSettings();
 }
 
+document.querySelector("#story-toggle").addEventListener("click", openStory);
+document.querySelector("#story-close").addEventListener("click", () => { document.querySelector("#story-overlay").hidden = true; stopCinematic(); });
+document.querySelector("#watch-intro").addEventListener("click", () => {
+  document.querySelector("#cinematic-player").hidden = false;
+  showCinematicScene(0);
+  stopCinematic();
+  playCinematic();
+});
+document.querySelector("#cinema-play").addEventListener("click", playCinematic);
+document.querySelector("#cinema-next").addEventListener("click", () => { stopCinematic(); if (cinemaIndex === STORY_CHAPTERS.length - 1) { showCinematicScene(0); } else showCinematicScene(cinemaIndex + 1); });
+document.querySelector("#cinema-prev").addEventListener("click", () => { stopCinematic(); showCinematicScene(Math.max(0, cinemaIndex - 1)); });
 document.querySelector("#time-toggle").addEventListener("click", () => setNight(!settings.night));
 document.querySelector("#traffic-toggle").addEventListener("click", () => setTraffic(!settings.traffic));
 document.querySelector("#map-toggle").addEventListener("click", () => {
@@ -385,6 +513,7 @@ window.addEventListener("keydown", event => {
     streetRenderer.setCameraMode(cameraMode);
     document.querySelector("#camera-toggle").textContent = cameraMode === "chase" ? "CHASE CAM" : "HOOD CAM";
   }
+  if (!document.querySelector("#story-overlay").hidden) return;
   const action = keyMap[event.code];
   if (action) {
     event.preventDefault();
@@ -416,11 +545,13 @@ document.querySelectorAll("[data-control]").forEach(button => {
   button.addEventListener("lostpointercapture", release);
 });
 
+if (selectedCarId === DEFAULT_CAR_ID && !settings.paint) settings.paint = "#899395";
 setNight(settings.night);
 setTraffic(settings.traffic);
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
 updateHud();
+renderCampaign();
 requestAnimationFrame(frame);
 window.setTimeout(() => {
   loadingScreen.classList.add("is-done");

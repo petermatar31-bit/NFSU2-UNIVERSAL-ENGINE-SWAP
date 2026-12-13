@@ -293,3 +293,48 @@ button { color: inherit; }
 .regional-map span { padding-left:12px; border-left:2px solid #6e9da7; }
 .regional-map small { margin-top:12px; color:#aab5b2; font-size:8px; line-height:1.5; }
 @media(max-width:700px){.regional-map{top:118px;right:10px;width:min(250px,calc(100vw - 20px));}}
+
+/* Story campaign and in-game cinematic */
+.story-overlay{position:absolute;z-index:12;inset:0;display:grid;place-items:center;padding:18px;background:rgba(3,7,12,.82);backdrop-filter:blur(9px);overflow:auto}
+.story-window{width:min(820px,100%);max-height:calc(100dvh - 36px);overflow:auto;padding:22px;border:1px solid rgba(240,173,85,.38);background:linear-gradient(145deg,rgba(19,27,34,.98),rgba(7,12,18,.98));box-shadow:0 24px 80px rgba(0,0,0,.55)}
+.story-header{display:flex;justify-content:space-between;align-items:start;border-bottom:1px solid var(--line);padding-bottom:12px}
+.story-header .eyebrow{margin:0;color:var(--accent);font-size:9px;letter-spacing:.2em}
+.story-header h2{margin:4px 0 0;font:900 34px/.95 "Barlow Condensed",sans-serif;letter-spacing:.05em}
+.story-profile{display:grid;grid-template-columns:150px 1fr;gap:18px;align-items:center;padding:18px 0}
+.nabil-portrait{position:relative;height:160px;overflow:hidden;border:1px solid rgba(255,255,255,.12);background:linear-gradient(155deg,#243b46,#111922 65%,#090e14)}
+.portrait-hair{position:absolute;top:19px;left:48px;width:57px;height:39px;border-radius:48% 48% 28% 25%;background:#171719;transform:rotate(-4deg);z-index:2}
+.portrait-face{position:absolute;top:34px;left:53px;width:48px;height:58px;border-radius:40% 40% 45% 45%;background:#a96f50;z-index:3}
+.portrait-face:before,.portrait-face:after{content:"";position:absolute;top:25px;width:8px;height:3px;background:#25201e;border-radius:50%}
+.portrait-face:before{left:8px}.portrait-face:after{right:8px}
+.portrait-face i{position:absolute;left:22px;top:31px;width:4px;height:8px;border-right:1px solid #704832}
+.portrait-face b{position:absolute;left:17px;bottom:8px;width:15px;height:4px;border-bottom:2px solid #633c31;border-radius:50%}
+.portrait-neck{position:absolute;z-index:2;top:83px;left:67px;width:21px;height:22px;background:#986047}
+.portrait-jacket{position:absolute;left:24px;bottom:-20px;width:108px;height:83px;border-radius:45% 45% 0 0;background:linear-gradient(90deg,#485644,#293a32 50%,#485644);border-top:5px solid #252d28}
+.portrait-jacket:before{content:"";position:absolute;left:23px;top:-22px;width:62px;height:26px;border-radius:35px 35px 0 0;background:#252a2a}
+.portrait-jacket span{position:absolute;top:14px;left:13px;color:#d0c7a6;font:800 10px "Barlow Condensed"}
+.profile-copy h3{margin:5px 0;font:900 28px/.95 "Barlow Condensed";letter-spacing:.08em}
+.profile-copy p{max-width:480px;margin:7px 0;color:#d2d9d7;font-size:12px;line-height:1.55}
+.profile-copy small{display:block;color:#9eaaa8;font-size:9px;line-height:1.5}
+.story-tag{color:#e9b46b;font-size:9px;font-weight:800;letter-spacing:.16em}
+.starter-car{display:flex;align-items:center;gap:14px;padding:12px;border:1px solid var(--line);background:rgba(255,255,255,.035)}
+.starter-car-icon{display:grid;place-items:center;width:58px;height:40px;border:2px solid #aeb5b4;border-radius:8px 12px 5px 5px;color:#e5e8e7;font:900 18px "Barlow Condensed";background:linear-gradient(150deg,#77817f,#394448)}
+.starter-car small,.starter-car strong{display:block}.starter-car small{color:var(--accent);font-size:8px;letter-spacing:.14em}.starter-car strong{margin:3px 0;font-size:12px;letter-spacing:.08em}.starter-car p{margin:0;color:#98a4a3;font-size:9px}
+.story-actions{display:flex;align-items:center;gap:14px;margin:16px 0 20px}.story-actions span{color:#9ca9a8;font-size:9px;font-weight:800;letter-spacing:.1em}
+.story-section-title{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:10px;font-weight:900;letter-spacing:.12em}.story-section-title small{color:#96a2a0;font-size:8px}
+.race-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-top:10px}
+.race-card{padding:12px;border:1px solid var(--line);background:rgba(255,255,255,.035)}
+.race-card.locked{opacity:.45}.race-card strong{display:block;font:800 16px "Barlow Condensed";letter-spacing:.06em}.race-card small{display:block;margin:3px 0;color:#e5b36d;font-size:8px;letter-spacing:.1em}.race-card p{min-height:30px;margin:6px 0;color:#aeb8b6;font-size:9px;line-height:1.45}
+.race-card button{width:100%;min-height:32px;border:1px solid rgba(240,173,85,.45);background:rgba(240,173,85,.12);color:#f4c47d;font-size:9px;font-weight:900;letter-spacing:.08em}.race-card button:disabled{color:#89918f;border-color:var(--line);background:transparent}
+.story-rivals{margin-top:16px;padding:12px;border-left:2px solid #617b80;background:rgba(255,255,255,.03)}.story-rivals strong{font-size:9px;letter-spacing:.12em}.story-rivals p{margin:6px 0;color:#aeb8b6;font-size:9px}.story-rivals b{color:#e5e8e4}
+.cinematic-player{margin-top:18px;border:1px solid rgba(240,173,85,.4);background:#05090e}
+.cinema-scene{position:relative;display:flex;min-height:260px;align-items:end;overflow:hidden;padding:22px;background:linear-gradient(115deg,rgba(4,9,15,.15),rgba(4,9,15,.92)),linear-gradient(180deg,#344b5a 0%,#17242c 54%,#0b1118 55%,#121a20 100%)}
+.cinema-scene:before{content:"";position:absolute;inset:auto -5% 52px;height:65px;background:repeating-linear-gradient(90deg,#10171b 0 48px,#29343a 49px 54px);opacity:.8;transform:skewY(-4deg)}
+.cinema-scene:after{content:"";position:absolute;left:12%;bottom:48px;width:135px;height:38px;border-radius:28px 40px 7px 7px;background:linear-gradient(150deg,#9aa4a2,#333e43 70%);box-shadow:inset 0 5px 0 rgba(255,255,255,.2),0 12px 18px #05080b}
+.cinema-grain{position:absolute;inset:0;background:radial-gradient(ellipse at 75% 20%,rgba(239,174,95,.24),transparent 35%),linear-gradient(0deg,rgba(0,0,0,.72),transparent 60%)}
+.cinema-location{position:absolute;top:18px;left:20px;z-index:1;color:#e9b46b;font-size:9px;font-weight:900;letter-spacing:.18em}
+.cinema-copy{position:relative;z-index:1;max-width:560px}.cinema-copy small{color:#e9b46b;font-size:9px;letter-spacing:.2em}.cinema-copy h3{margin:6px 0;font:900 clamp(26px,5vw,46px)/.9 "Barlow Condensed";letter-spacing:.04em}.cinema-copy p{max-width:460px;margin:8px 0 0;color:#d0d7d5;font-size:12px;line-height:1.5}
+.cinema-progress{height:4px;background:#273139}.cinema-progress span{display:block;width:0;height:100%;background:var(--accent);transition:width .25s linear}
+.cinema-narration{min-height:66px;margin:0;padding:13px 16px;color:#c6cfcd;font-size:11px;line-height:1.55}
+.cinema-controls{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:0 14px 14px}.cinema-controls button{min-height:34px}
+.race-hud{position:absolute;z-index:4;top:88px;left:50%;display:flex;align-items:center;gap:15px;padding:10px 14px;border:1px solid rgba(240,173,85,.6);background:rgba(5,10,15,.9);transform:translateX(-50%);font-size:9px;letter-spacing:.1em}.race-hud strong{color:var(--accent)}.race-hud b{font-variant-numeric:tabular-nums}
+@media(max-width:700px){.story-overlay{padding:7px}.story-window{max-height:calc(100dvh - 14px);padding:14px}.story-profile{grid-template-columns:104px 1fr;gap:12px}.nabil-portrait{height:136px}.portrait-hair{left:29px}.portrait-face{left:34px}.portrait-neck{left:48px}.portrait-jacket{left:5px}.profile-copy h3{font-size:23px}.profile-copy p{font-size:10px}.race-list{grid-template-columns:1fr}.story-section-title{flex-direction:column}.cinema-scene{min-height:220px;padding:15px}.race-hud{top:112px;gap:8px;padding:8px;font-size:8px}}

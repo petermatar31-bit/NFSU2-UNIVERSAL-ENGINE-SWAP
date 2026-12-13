@@ -7,7 +7,7 @@ export const PROTAGONIST = {
   personality: ["Resourceful", "Loyal", "Quietly ambitious"],
   appearance: "Lean young Lebanese man, olive complexion, dark wavy hair, brown eyes, light stubble, tired but determined expression.",
   outfit: "Faded charcoal hoodie under an olive mechanic jacket with a stitched name patch, dark work jeans, worn black sneakers, fingerless mechanic gloves and a red thread bracelet.",
-  startingCar: "2004 Peugeot 206 1.4",
+  startingCar: "2004 Peugeot 206",
   carLook: "Old silver hatchback with a sun-faded hood, mismatched front bumper, one scraped rear quarter and simple steel wheels."
 };
 

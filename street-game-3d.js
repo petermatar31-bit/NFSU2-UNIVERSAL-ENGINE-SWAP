@@ -614,7 +614,7 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
 
   // Traffic cars
   const trafficCars = traffic.map(car => {
-    const model = createCar(car.color, false);
+    const model = createCar(car.color, false, car.carId || "NISSAN_350Z");
     scene.add(model.group);
     return model;
   });

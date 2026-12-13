@@ -1,0 +1,17 @@
+.game-intro{position:absolute;z-index:1000;inset:0;display:grid;place-items:center;overflow:hidden;background:#030609;color:#fff}
+.game-intro__video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#030609}
+.game-intro__shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.45),transparent 35%,rgba(0,0,0,.68))}
+.game-intro__brand{position:absolute;top:clamp(20px,5vh,48px);left:clamp(18px,5vw,56px);font:900 clamp(16px,3vw,27px)/1 "Barlow Condensed",sans-serif;letter-spacing:.1em;text-shadow:0 2px 16px #000}
+.game-intro__brand span{color:#f0ad55}
+.game-intro__controls{position:absolute;left:50%;bottom:clamp(24px,7vh,64px);display:flex;flex-direction:column;align-items:center;gap:12px;width:min(92%,460px);transform:translateX(-50%);text-align:center}
+.game-intro__hint{margin:0;color:#e2e6e3;font-size:10px;font-weight:800;letter-spacing:.22em;text-shadow:0 2px 8px #000}
+.game-intro__play{min-width:190px;min-height:48px;padding:0 22px;border:0;background:#f0ad55;color:#17130e;font-size:12px;font-weight:900;letter-spacing:.12em;cursor:pointer}
+.game-intro__skip{min-height:38px;padding:0 16px;border:1px solid rgba(255,255,255,.55);background:rgba(0,0,0,.38);color:#fff;font-size:10px;font-weight:900;letter-spacing:.14em;cursor:pointer}
+.game-intro__error{min-height:16px;margin:0;color:#ffd0b8;font-size:11px;text-shadow:0 1px 6px #000}
+.game-intro__controls.is-minimal{left:auto;right:16px;bottom:16px;width:auto;transform:none}
+.game-intro__controls.is-minimal .game-intro__hint,.game-intro__controls.is-minimal .game-intro__error{display:none}
+.game-intro__controls.is-minimal .game-intro__skip{min-height:34px;background:rgba(0,0,0,.65)}
+.game-intro.is-closing{opacity:0;transition:opacity .35s ease;pointer-events:none}
+.game-intro__play:disabled{opacity:.65}
+@media(max-width:700px){.game-intro__brand{top:18px;left:14px;font-size:17px}.game-intro__controls{bottom:24px}.game-intro__play{min-height:46px}.game-intro__controls.is-minimal{right:10px;bottom:10px}}
+@media(prefers-reduced-motion:reduce){.game-intro.is-closing{transition:none}}

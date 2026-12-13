@@ -269,6 +269,7 @@ button { color: inherit; }
   .touch-controls button { min-width: 53px; min-height: 48px; border: 1px solid rgba(255,255,255,.25); border-radius: 4px; background: rgba(14,18,22,.75); color: #fff; font-weight: 800; touch-action: none; backdrop-filter: blur(9px); }
   .steering-controls button { font-size: 22px; }
   .pedal-controls button { min-width: 60px; font-size: 9px; letter-spacing: .07em; }
+  .pedal-controls button:first-child { border-color: rgba(115,184,218,.72); background: rgba(25,75,104,.78); font-size: 8px; }
   .pedal-controls button:last-child { border-color: rgba(240,173,85,.72); background: rgba(192,119,42,.72); }
 }
 

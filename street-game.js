@@ -15,13 +15,13 @@ import { addCredits } from "./performance-shop.js";
 import { PROTAGONIST, STORY_CHAPTERS, RACE_EVENTS } from "./story-data.js";
 import { createStreetRenderer } from "./street-game-3d.js";
 
-const DEFAULT_CAR_ID = "PEUGEOT_206";
+const DEFAULT_CAR_ID = "BMW_M3_E30";
 const GRID = 420;
 const ROAD_WIDTH = 154;
 const WORLD_WIDTH = 4200;
 const WORLD_HEIGHT = 3360;
 const PAINTS = [
-  { name: "Worn silver", color: "#899395" },
+  { name: "Faded black", color: "#292b2e" },
   { name: "Signal red", color: "#e13d44" },
   { name: "Pearl white", color: "#e8e8df" },
   { name: "Violet", color: "#9b5de5" },
@@ -66,6 +66,12 @@ if (!localStorage.getItem(STORY_KEY)) {
   settings.night = true;
   saveSettings();
   try { localStorage.setItem(STORY_KEY, "[]"); } catch { /* Campaign still runs for this session. */ }
+}
+// One-time campaign migration: replace the former Peugeot starter with Alfred's E30.
+if (selectedCarId === "PEUGEOT_206") {
+  selectedCarId = DEFAULT_CAR_ID;
+  settings.paint = PAINTS[0].color;
+  saveSettings();
 }
 let cinemaIndex = 0;
 let cinemaPlaying = false;
@@ -294,7 +300,7 @@ function finishRace(won) {
     showToast("EVENT WON! +" + event.reward.toLocaleString() + " credits.");
     openStory();
   } else {
-    showToast("TIME UP. Tune the Peugeot and try the event again.");
+    showToast("TIME UP. Tune the E30 and try the event again.");
   }
 }
 
@@ -328,7 +334,7 @@ function showCinematicScene(index) {
   document.querySelector("#cinema-subtitle").textContent = chapter.subtitle;
   document.querySelector("#cinema-narration").textContent = chapter.text;
   document.querySelector("#cinema-progress").style.width = ((cinemaIndex + 1) / STORY_CHAPTERS.length * 100) + "%";
-  document.querySelector("#cinema-scene").className = "cinema-scene scene-" + cinemaIndex;
+  document.querySelector("#cinema-scene").className = "cinema-scene scene-" + (cinemaIndex % 7);
   if (cinemaVoiceEnabled && "speechSynthesis" in window) {
     window.speechSynthesis.cancel();
     const narration = new SpeechSynthesisUtterance(chapter.text);
@@ -575,7 +581,7 @@ document.querySelectorAll("[data-control]").forEach(button => {
   button.addEventListener("lostpointercapture", release);
 });
 
-if (selectedCarId === DEFAULT_CAR_ID && !settings.paint) settings.paint = "#899395";
+if (selectedCarId === DEFAULT_CAR_ID && !settings.paint) settings.paint = "#292b2e";
 setNight(settings.night);
 setTraffic(settings.traffic);
 window.addEventListener("resize", resizeCanvas);

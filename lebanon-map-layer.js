@@ -1,5 +1,35 @@
 import * as THREE from "./vendor/three.module.min.js";
 
+function mergeStaticGeometries(geometries) {
+  const positions = [];
+  const normals = [];
+  const indices = [];
+  let vertexOffset = 0;
+  for (const geometry of geometries) {
+    const position = geometry.getAttribute("position");
+    const normal = geometry.getAttribute("normal");
+    for (let i = 0; i < position.count; i++) {
+      positions.push(position.getX(i), position.getY(i), position.getZ(i));
+      if (normal) normals.push(normal.getX(i), normal.getY(i), normal.getZ(i));
+    }
+    const sourceIndices = geometry.index;
+    if (sourceIndices) {
+      for (let i = 0; i < sourceIndices.count; i++) indices.push(sourceIndices.getX(i) + vertexOffset);
+    } else {
+      for (let i = 0; i < position.count; i++) indices.push(i + vertexOffset);
+    }
+    vertexOffset += position.count;
+    geometry.dispose();
+  }
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  if (normals.length) merged.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  merged.setIndex(indices);
+  if (!normals.length) merged.computeVertexNormals();
+  merged.computeBoundingSphere();
+  return merged;
+}
+
 const ROAD_WIDTH = {
   motorway: 9.5, trunk: 8.2, primary: 7.2, secondary: 6.2,
   tertiary: 5.2, residential: 4.1, unclassified: 3.8,
@@ -27,6 +57,7 @@ export async function addOpenStreetMapLayer(scene) {
     ];
 
     const roadGeometry = new THREE.BoxGeometry(1, 0.055, 1);
+    const segments = [];
     for (const road of data.roads) {
       const width = ROAD_WIDTH[road.type] || 3.8;
       for (let i = 1; i < road.points.length; i++) {
@@ -35,16 +66,26 @@ export async function addOpenStreetMapLayer(scene) {
         const dx = b.x - a.x;
         const dz = b.z - a.z;
         const length = Math.hypot(dx, dz);
-        if (length < 0.5) continue;
-        const mesh = new THREE.Mesh(roadGeometry, roadMaterial);
-        mesh.position.set((a.x + b.x) / 2, -0.075, (a.z + b.z) / 2);
-        mesh.scale.set(width, 1, length);
-        mesh.rotation.y = Math.atan2(dx, dz);
-        mesh.receiveShadow = true;
-        layer.add(mesh);
+        if (length >= 0.5) segments.push({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, width, length, angle: Math.atan2(dx, dz) });
       }
     }
+    const roadInstances = new THREE.InstancedMesh(roadGeometry, roadMaterial, segments.length);
+    const dummy = new THREE.Object3D();
+    segments.forEach((segment, index) => {
+      dummy.position.set(segment.x, -0.075, segment.z);
+      dummy.rotation.set(0, segment.angle, 0);
+      dummy.scale.set(segment.width, 1, segment.length);
+      dummy.updateMatrix();
+      roadInstances.setMatrixAt(index, dummy.matrix);
+    });
+    roadInstances.instanceMatrix.needsUpdate = true;
+    roadInstances.receiveShadow = true;
+    layer.add(roadInstances);
 
+    // Merge extruded footprints by material so thousands of buildings do not
+    // become thousands of separate mobile-GPU draw calls.
+    const mergedParts = buildingMaterials.map(() => []);
+    let acceptedBuildings = 0;
     for (const building of data.buildings) {
       const points = building.points;
       const ring = points[0].x === points[points.length - 1].x &&
@@ -60,15 +101,25 @@ export async function addOpenStreetMapLayer(scene) {
       });
       geometry.rotateX(-Math.PI / 2);
       const material = buildingMaterials[Number(building.id) % buildingMaterials.length];
-      const mesh = new THREE.Mesh(geometry, material);
-      mesh.position.y = 0.04;
+      geometry.translate(0, 0.04, 0);
+      const materialIndex = Number(building.id) % buildingMaterials.length;
+      mergedParts[materialIndex].push(geometry);
+      acceptedBuildings++;
+    }
+
+    for (let materialIndex = 0; materialIndex < mergedParts.length; materialIndex++) {
+      const parts = mergedParts[materialIndex];
+      if (!parts.length) continue;
+      const merged = mergeStaticGeometries(parts);
+      const mesh = new THREE.Mesh(merged, buildingMaterials[materialIndex]);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       layer.add(mesh);
+      parts.forEach(part => part.dispose());
     }
 
     scene.add(layer);
-    console.info("OpenStreetMap layer loaded", data.area, data.counts);
+    console.info("OpenStreetMap layer loaded", data.area, data.counts, "rendered buildings:", acceptedBuildings);
     return { loaded: true, area: data.area, counts: data.counts };
   } catch (error) {
     console.warn("OSM map layer unavailable; retaining procedural fallback.", error);

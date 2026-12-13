@@ -1,5 +1,5 @@
 
-name: Deploy NEED FOR SPEED FOREVER
+name: Deploy NEED FOR LEBANON,RACING WORLD
 
 on:
   push:
@@ -38,6 +38,6 @@ jobs:
         with:
           path: .
 
-      - name: Publish NEED FOR SPEED FOREVER
+      - name: Publish NEED FOR LEBANON,RACING WORLD
         id: deployment
         uses: actions/deploy-pages@v4

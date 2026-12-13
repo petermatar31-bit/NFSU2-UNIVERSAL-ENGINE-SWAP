@@ -97,7 +97,8 @@ loadRoadNetwork().then(network => {
     const slot = traffic.find(car => car.id === rival.id);
     if (slot) Object.assign(slot, rival);
   }
-  if (network) showToast(fleet.length + " rival drivers connected to the Lebanon road network.");
+  updateRivalProgression();
+  if (network) showToast("Lebanon road network ready. Rival drivers will enter the story as Alfred earns his reputation.");
 }).catch(error => console.warn("Mapped road physics unavailable; using fallback roads.", error));
 
 function readCompletedRaces() {
@@ -105,6 +106,20 @@ function readCompletedRaces() {
 }
 
 function saveCompletedRaces() { try { localStorage.setItem(STORY_KEY, JSON.stringify(completedRaces)); } catch { showToast("Campaign progress could not be saved."); } }
+
+function updateRivalProgression() {
+  const milestones = { rami: 2, layla: 6, sami: 10 };
+  for (const rival of traffic) {
+    if (!rival.isRival || !rival.route) continue;
+    const shouldBeUnlocked = completedRaces.length >= milestones[rival.id];
+    if (shouldBeUnlocked && !rival.unlocked) {
+      rival.unlocked = true;
+      showToast(rival.name + " has entered the street scene. Watch for " + rival.name.split(" ")[0] + " on the roads.");
+    } else if (!shouldBeUnlocked) {
+      rival.unlocked = false;
+    }
+  }
+}
 
 function readSettings() {
   try {
@@ -231,7 +246,7 @@ function update(delta) {
       }
     }
   }
-  for (const rival of traffic) if (rival.isRival && rival.route) updateRival(rival, dt);
+  for (const rival of traffic) if (rival.isRival && rival.route && rival.unlocked) updateRival(rival, dt);
   updateRace(dt);
 }
 
@@ -318,6 +333,7 @@ function finishRace(won) {
   if (won) {
     if (!completedRaces.includes(event.id)) completedRaces.push(event.id);
     saveCompletedRaces();
+    updateRivalProgression();
     addCredits(event.reward);
     updateHud();
     showToast("EVENT WON! +" + event.reward.toLocaleString() + " credits.");

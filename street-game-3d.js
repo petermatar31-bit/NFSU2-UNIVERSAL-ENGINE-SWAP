@@ -31,6 +31,7 @@ export function createStreetRenderer(canvas, traffic) {
   scene.fog = new THREE.Fog("#070e1a", 85, 360);
 
   const camera = new THREE.PerspectiveCamera(68, 1, 0.1, 700);
+  let cameraMode = "chase";
 
   const ambient = new THREE.HemisphereLight("#b9d9f5", "#252b35", 1.25);
   const sun = new THREE.DirectionalLight("#ffe0b2", 2.0);
@@ -169,6 +170,27 @@ export function createStreetRenderer(canvas, traffic) {
     new THREE.MeshStandardMaterial({ color: "#b9d4df", metalness: 0.42, roughness: 0.2 }),
     new THREE.MeshStandardMaterial({ color: "#f4c98a", emissive: "#d98239", emissiveIntensity: 0.75, roughness: 0.3 })
   ];
+  // Batch thousands of facade panes into two GPU instanced draws for mobile.
+  const windowCapacity = 7000;
+  const windowGeometry = new THREE.BoxGeometry(1.35, 1.12, 0.09);
+  const windowInstances = windowMaterials.map(material => {
+    const instances = new THREE.InstancedMesh(windowGeometry, material, windowCapacity);
+    instances.frustumCulled = true;
+    instances.castShadow = false;
+    instances.receiveShadow = false;
+    return instances;
+  });
+  const windowCounts = [0, 0];
+  const windowDummy = new THREE.Object3D();
+  function addWindow(materialIndex, px, py, pz, rotationY = 0) {
+    const index = windowCounts[materialIndex]++;
+    if (index >= windowCapacity) return;
+    windowDummy.position.set(px, py, pz);
+    windowDummy.rotation.set(0, rotationY, 0);
+    windowDummy.scale.set(1, 1, 1);
+    windowDummy.updateMatrix();
+    windowInstances[materialIndex].setMatrixAt(index, windowDummy.matrix);
+  }
   const balconyMaterial = new THREE.MeshStandardMaterial({ color: "#5d6264", metalness: 0.68, roughness: 0.42 });
   const concreteMaterial = new THREE.MeshStandardMaterial({ color: "#c4b8a3", roughness: 0.94 });
   const roofMaterial = new THREE.MeshStandardMaterial({ color: "#77736b", roughness: 0.9 });
@@ -220,26 +242,10 @@ export function createStreetRenderer(canvas, traffic) {
         const lit = (block.x * 7 + block.z * 11 + row * 3 + column) % 4 === 0;
         const paneMaterial = windowMaterials[lit ? 1 : 0];
 
-        const frontWindow = new THREE.Mesh(
-          new THREE.BoxGeometry(1.35, 1.12, 0.09),
-          paneMaterial
-        );
-        frontWindow.position.set(x + offset, y, z + depth / 2 + 0.07);
-        scene.add(frontWindow);
-
-        const rearWindow = new THREE.Mesh(
-          new THREE.BoxGeometry(1.35, 1.12, 0.09),
-          paneMaterial
-        );
-        rearWindow.position.set(x + offset, y, z - depth / 2 - 0.07);
-        scene.add(rearWindow);
-
-        const sideWindow = new THREE.Mesh(
-          new THREE.BoxGeometry(0.09, 1.12, 1.35),
-          paneMaterial
-        );
-        sideWindow.position.set(x + width / 2 + 0.07, y, z + offset);
-        scene.add(sideWindow);
+        const materialIndex = lit ? 1 : 0;
+        addWindow(materialIndex, x + offset, y, z + depth / 2 + 0.07);
+        addWindow(materialIndex, x + offset, y, z - depth / 2 - 0.07);
+        addWindow(materialIndex, x + width / 2 + 0.07, y, z + offset, Math.PI / 2);
       }
 
       // Repeating balconies are a defining detail of the residential blocks.
@@ -303,6 +309,12 @@ export function createStreetRenderer(canvas, traffic) {
     }
   }
 
+  for (let i = 0; i < windowInstances.length; i++) {
+    windowInstances[i].count = windowCounts[i];
+    windowInstances[i].instanceMatrix.needsUpdate = true;
+    scene.add(windowInstances[i]);
+  }
+
   // Small planted street trees soften the hard city grid.
   const trunkMaterial = new THREE.MeshStandardMaterial({ color: "#594638", roughness: 1 });
   const foliageMaterial = new THREE.MeshStandardMaterial({ color: "#42634d", roughness: 1 });
@@ -362,10 +374,14 @@ export function createStreetRenderer(canvas, traffic) {
   function createCar(color, isPlayer = false) {
     const group = new THREE.Group();
 
-    const bodyMaterial = new THREE.MeshStandardMaterial({
+    const bodyMaterial = new THREE.MeshPhysicalMaterial({
       color,
-      metalness: 0.65,
-      roughness: 0.25
+      metalness: 0.72,
+      roughness: 0.22,
+      clearcoat: 1,
+      clearcoatRoughness: 0.12,
+      envMap: environmentTarget.texture,
+      envMapIntensity: 0.9
     });
 
     const darkMaterial = new THREE.MeshStandardMaterial({
@@ -483,11 +499,22 @@ export function createStreetRenderer(canvas, traffic) {
         -center.z * modelScale
       );
 
-      // Keep the model's original materials and textures.
+      // Keep original texture maps, while adding the captured city to reflective surfaces.
       model.traverse(object => {
         if (object.isMesh) {
           object.castShadow = true;
           object.receiveShadow = true;
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          for (const material of materials) {
+            if (!material) continue;
+            material.envMap = environmentTarget.texture;
+            material.envMapIntensity = 0.72;
+            if (material.isMeshPhysicalMaterial) {
+              material.clearcoat = Math.max(material.clearcoat || 0, 0.55);
+              material.clearcoatRoughness = Math.min(material.clearcoatRoughness ?? 0.3, 0.2);
+            }
+            material.needsUpdate = true;
+          }
         }
       });
 
@@ -521,6 +548,23 @@ export function createStreetRenderer(canvas, traffic) {
     return model;
   });
 
+  // Capture a static local city environment for convincing car-paint reflections.
+  const environmentTarget = new THREE.WebGLCubeRenderTarget(128, {
+    generateMipmaps: true,
+    minFilter: THREE.LinearMipmapLinearFilter
+  });
+  const environmentCamera = new THREE.CubeCamera(0.1, 520, environmentTarget);
+  environmentCamera.position.set(WORLD_WIDTH / 2, 5, WORLD_DEPTH / 2);
+  scene.add(environmentCamera);
+  const savedPlayerVisibility = playerCar.group.visible;
+  const savedTrafficVisibility = trafficCars.map(car => car.group.visible);
+  playerCar.group.visible = false;
+  trafficCars.forEach(car => { car.group.visible = false; });
+  environmentCamera.update(renderer, scene);
+  playerCar.group.visible = savedPlayerVisibility;
+  trafficCars.forEach((car, index) => { car.group.visible = savedTrafficVisibility[index]; });
+  scene.remove(environmentCamera);
+
   // Day and night
   const time = { night: null };
 
@@ -550,14 +594,21 @@ export function createStreetRenderer(canvas, traffic) {
   }
 
   return {
+    setCameraMode(mode) {
+      if (mode === "chase" || mode === "hood") cameraMode = mode;
+    },
+
     resize(width, height, quality) {
       const resolution =
         quality === "Performance" ? 0.75 :
         quality === "Cinematic" ? 1.2 : 1;
 
       renderer.setPixelRatio(
-        Math.min(1.5, (window.devicePixelRatio || 1) * resolution)
+        Math.min(1.35, (window.devicePixelRatio || 1) * resolution)
       );
+      const shadowSize = quality === "Performance" ? 512 : quality === "Cinematic" ? 2048 : 1024;
+      sun.shadow.mapSize.set(shadowSize, shadowSize);
+      sun.shadow.needsUpdate = true;
 
       renderer.setSize(
         Math.max(1, width),
@@ -602,19 +653,24 @@ export function createStreetRenderer(canvas, traffic) {
 
       const speed = Math.min(Math.abs(player.speed) * SCALE, 30);
       const followDistance = 14 + speed * 0.1;
+      const hoodView = cameraMode === "hood";
+      const desiredCamera = hoodView
+        ? new THREE.Vector3(
+            x + forwardX * 1.55,
+            1.72,
+            z + forwardZ * 1.55
+          )
+        : new THREE.Vector3(
+            x - forwardX * followDistance,
+            5.5 + speed * 0.05,
+            z - forwardZ * followDistance
+          );
 
-      const desiredCamera = new THREE.Vector3(
-        x - forwardX * followDistance,
-        5.5 + speed * 0.05,
-        z - forwardZ * followDistance
-      );
-
-      camera.position.lerp(desiredCamera, 0.12);
-
+      camera.position.lerp(desiredCamera, hoodView ? 0.28 : 0.12);
       camera.lookAt(
-        x + forwardX * 4,
-        1.15,
-        z + forwardZ * 4
+        x + forwardX * (hoodView ? 24 : 4),
+        hoodView ? 1.65 : 1.15,
+        z + forwardZ * (hoodView ? 24 : 4)
       );
 
       renderer.render(scene, camera);

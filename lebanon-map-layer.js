@@ -100,9 +100,10 @@ export async function addOpenStreetMapLayer(scene) {
         depth: height, bevelEnabled: false, curveSegments: 1
       });
       geometry.rotateX(-Math.PI / 2);
-      const material = buildingMaterials[Number(building.id) % buildingMaterials.length];
       geometry.translate(0, 0.04, 0);
-      const materialIndex = Number(building.id) % buildingMaterials.length;
+      const stableId = String(building.id ?? acceptedBuildings);
+      const stableHash = [...stableId].reduce((hash, character) => (hash * 31 + character.charCodeAt(0)) >>> 0, 7);
+      const materialIndex = stableHash % buildingMaterials.length;
       mergedParts[materialIndex].push(geometry);
       acceptedBuildings++;
     }

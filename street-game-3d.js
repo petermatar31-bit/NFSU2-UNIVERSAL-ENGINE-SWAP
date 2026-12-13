@@ -34,6 +34,37 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
   const camera = new THREE.PerspectiveCamera(68, 1, 0.1, 700);
   let cameraMode = "chase";
 
+  // Night-racing sky: a deterministic star field and a soft moon give the
+  // coastal map a real horizon instead of a flat solid-colour background.
+  const starPositions = new Float32Array(520 * 3);
+  let starSeed = 9137;
+  const starRandom = () => {
+    starSeed = (starSeed * 16807) % 2147483647;
+    return (starSeed - 1) / 2147483646;
+  };
+  for (let i = 0; i < 520; i++) {
+    const angle = starRandom() * Math.PI * 2;
+    const radius = 100 + starRandom() * 310;
+    starPositions[i * 3] = WORLD_WIDTH / 2 + Math.cos(angle) * radius;
+    starPositions[i * 3 + 1] = 48 + starRandom() * 190;
+    starPositions[i * 3 + 2] = WORLD_DEPTH / 2 + Math.sin(angle) * radius;
+  }
+  const starGeometry = new THREE.BufferGeometry();
+  starGeometry.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
+  const starField = new THREE.Points(starGeometry, new THREE.PointsMaterial({
+    color: "#dceaff", size: 0.9, sizeAttenuation: true,
+    transparent: true, opacity: 0.78, depthWrite: false
+  }));
+  starField.visible = false;
+  scene.add(starField);
+  const moon = new THREE.Mesh(
+    new THREE.SphereGeometry(5.2, 20, 16),
+    new THREE.MeshStandardMaterial({ color: "#dce6ef", emissive: "#9bb7d6", emissiveIntensity: 0.65, roughness: 0.92 })
+  );
+  moon.position.set(WORLD_WIDTH * 0.72, 138, WORLD_DEPTH * 0.22);
+  moon.visible = false;
+  scene.add(moon);
+
   const ambient = new THREE.HemisphereLight("#b9d9f5", "#252b35", 1.25);
   const sun = new THREE.DirectionalLight("#ffe0b2", 2.0);
 
@@ -751,6 +782,9 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
     ambient.groundColor.set(night ? "#111722" : "#252b35");
 
     sun.intensity = night ? 0.06 : 2.1;
+    starField.visible = night;
+    moon.visible = night;
+    sun.position.set(night ? -45 : -70, night ? 95 : 120, night ? 70 : 40);
 
     playerCar.lights.forEach(light => {
       light.visible = night;

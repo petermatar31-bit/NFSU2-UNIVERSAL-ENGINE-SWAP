@@ -497,32 +497,33 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
 
     for (const side of [-1, 1]) {
       for (const z of (isCompactHatch ? [-1.35, 1.35] : isE30 ? [-1.48, 1.48] : [-1.65, 1.65])) {
+        const wheelPivot = new THREE.Group();
+        wheelPivot.position.set(side * (isCompactHatch ? 1.0 : isE30 ? 1.09 : 1.08), 0.55, z);
         const wheel = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.55, 0.55, 0.4, 16),
+          new THREE.CylinderGeometry(0.55, 0.55, 0.4, 20),
           darkMaterial
         );
-
         wheel.rotation.z = Math.PI / 2;
-        wheel.position.set(side * (isCompactHatch ? 1.0 : 1.08), 0.55, z);
-        group.add(wheel);
+        wheelPivot.add(wheel);
         if (isE30) {
           const steelMaterial = new THREE.MeshStandardMaterial({ color: "#aeb1b2", metalness: 0.38, roughness: 0.78 });
-          const steelWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.415, 12), steelMaterial);
+          const steelWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.415, 16), steelMaterial);
           steelWheel.rotation.z = Math.PI / 2;
-          steelWheel.position.set(side * 1.09, 0.55, z);
-          group.add(steelWheel);
+          wheelPivot.add(steelWheel);
           const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.43, 10), darkMaterial);
           hub.rotation.z = Math.PI / 2;
-          hub.position.copy(steelWheel.position);
-          group.add(hub);
+          wheelPivot.add(hub);
           const rimLip = new THREE.Mesh(
-            new THREE.TorusGeometry(0.255, 0.025, 7, 20),
+            new THREE.TorusGeometry(0.255, 0.025, 7, 24),
             new THREE.MeshStandardMaterial({ color: "#d2d4d3", metalness: 0.62, roughness: 0.48 })
           );
           rimLip.rotation.y = Math.PI / 2;
-          rimLip.position.set(side * 1.305, 0.55, z);
-          group.add(rimLip);
+          rimLip.position.x = side * 0.215;
+          wheelPivot.add(rimLip);
         }
+        group.add(wheelPivot);
+        rollingWheels.push(wheelPivot);
+        if (z > 0) steeringWheels.push(wheelPivot);
       }
     }
 
@@ -627,6 +628,8 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
 
     const lights = [];
     const headlightMeshes = [];
+    const rollingWheels = [];
+    const steeringWheels = [];
 
     if (isPlayer) {
       for (const side of [-1, 1]) {
@@ -666,6 +669,8 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
       bodyMaterial,
       lights,
       headlightMeshes,
+      rollingWheels,
+      steeringWheels,
       paint: color,
       model: null
     };
@@ -838,6 +843,10 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
 
       playerCar.group.position.set(x, 0, z);
       playerCar.group.rotation.y = Math.PI / 2 - player.angle;
+      const playerWheelSpin = (player.speed || 0) * 0.016 / 0.55;
+      const playerSteer = Math.max(-0.42, Math.min(0.42, (player.lateralSpeed || 0) * 0.018));
+      playerCar.rollingWheels.forEach(wheel => { wheel.rotation.x += playerWheelSpin; });
+      playerCar.steeringWheels.forEach(wheel => { wheel.rotation.y = playerSteer; });
 
       trafficCars.forEach((model, index) => {
         const car = traffic[index];
@@ -851,6 +860,10 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
         );
 
         model.group.rotation.y = Math.PI / 2 - car.angle;
+        const trafficWheelSpin = (car.speed || 0) * 0.016 / 0.55;
+        const trafficSteer = Math.max(-0.42, Math.min(0.42, (car.lateralSpeed || 0) * 0.018));
+        model.rollingWheels.forEach(wheel => { wheel.rotation.x += trafficWheelSpin; });
+        model.steeringWheels.forEach(wheel => { wheel.rotation.y = trafficSteer; });
       });
 
       const speed = Math.min(Math.abs(player.speed) * SCALE, 30);

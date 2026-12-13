@@ -73,5 +73,6 @@ registerCars([
   { id: "TOYOTA_SUPRA", name: "Toyota Supra", originalEngineId: "2JZ" },
   { id: "VOLKSWAGEN_GOLF_GTI", name: "Volkswagen Golf GTI", originalEngineId: "EA113" },
   { id: "VOLKSWAGEN_GOLF_R32", name: "Volkswagen Golf R32", originalEngineId: "VR6" },
+  { id: "BMW_M3_E30", name: "BMW M3 E30", originalEngineId: "V8_46" },
   { id: "BMW_M3_GTR", name: "BMW M3 GTR", originalEngineId: "V8_P60" }
 ]);

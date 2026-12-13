@@ -707,7 +707,7 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
       trafficCars.forEach((model, index) => {
         const car = traffic[index];
 
-        model.group.visible = trafficEnabled && (!car.isRival || Boolean(car.route));
+        model.group.visible = trafficEnabled && (!car.isRival || (Boolean(car.route) && car.unlocked === true));
 
         model.group.position.set(
           car.x * SCALE,

@@ -370,6 +370,12 @@ export function createStreetRenderer(canvas, traffic) {
     }
   }
 
+  // Shared reflection target is created before fallback cars are constructed.
+  const environmentTarget = new THREE.WebGLCubeRenderTarget(128, {
+    generateMipmaps: true,
+    minFilter: THREE.LinearMipmapLinearFilter
+  });
+
   // Create a temporary car while the real model loads.
   function createCar(color, isPlayer = false) {
     const group = new THREE.Group();
@@ -549,10 +555,6 @@ export function createStreetRenderer(canvas, traffic) {
   });
 
   // Capture a static local city environment for convincing car-paint reflections.
-  const environmentTarget = new THREE.WebGLCubeRenderTarget(128, {
-    generateMipmaps: true,
-    minFilter: THREE.LinearMipmapLinearFilter
-  });
   const environmentCamera = new THREE.CubeCamera(0.1, 520, environmentTarget);
   environmentCamera.position.set(WORLD_WIDTH / 2, 5, WORLD_DEPTH / 2);
   scene.add(environmentCamera);
@@ -657,7 +659,7 @@ export function createStreetRenderer(canvas, traffic) {
       const desiredCamera = hoodView
         ? new THREE.Vector3(
             x + forwardX * 1.55,
-            1.72,
+            1.28,
             z + forwardZ * 1.55
           )
         : new THREE.Vector3(

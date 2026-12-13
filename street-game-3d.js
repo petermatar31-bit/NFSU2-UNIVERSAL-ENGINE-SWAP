@@ -405,8 +405,9 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
     });
 
     const isCompactHatch = carId === "PEUGEOT_206";
+    const isE30 = carId === "BMW_M3_E30";
     const body = new THREE.Mesh(
-      new THREE.BoxGeometry(isCompactHatch ? 1.95 : 2.1, 0.75, isCompactHatch ? 4.25 : 5.2),
+      new THREE.BoxGeometry(isCompactHatch ? 1.95 : 2.1, 0.75, isCompactHatch ? 4.25 : isE30 ? 4.55 : 5.2),
       bodyMaterial
     );
 
@@ -414,7 +415,7 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
     group.add(body);
 
     const cabin = new THREE.Mesh(
-      new THREE.BoxGeometry(isCompactHatch ? 1.48 : 1.55, isCompactHatch ? 0.9 : 0.85, isCompactHatch ? 2.15 : 2.35),
+      new THREE.BoxGeometry(isCompactHatch ? 1.48 : isE30 ? 1.62 : 1.55, isCompactHatch ? 0.9 : 0.85, isCompactHatch ? 2.15 : isE30 ? 2.25 : 2.35),
       new THREE.MeshStandardMaterial({
         color: "#142d3c",
         metalness: 0.4,
@@ -426,7 +427,7 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
     group.add(cabin);
 
     for (const side of [-1, 1]) {
-      for (const z of (isCompactHatch ? [-1.35, 1.35] : [-1.65, 1.65])) {
+      for (const z of (isCompactHatch ? [-1.35, 1.35] : isE30 ? [-1.48, 1.48] : [-1.65, 1.65])) {
         const wheel = new THREE.Mesh(
           new THREE.CylinderGeometry(0.55, 0.55, 0.4, 16),
           darkMaterial
@@ -435,7 +436,43 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
         wheel.rotation.z = Math.PI / 2;
         wheel.position.set(side * (isCompactHatch ? 1.0 : 1.08), 0.55, z);
         group.add(wheel);
+        if (isE30) {
+          const steelMaterial = new THREE.MeshStandardMaterial({ color: "#aeb1b2", metalness: 0.38, roughness: 0.78 });
+          const steelWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.415, 12), steelMaterial);
+          steelWheel.rotation.z = Math.PI / 2;
+          steelWheel.position.set(side * 1.09, 0.55, z);
+          group.add(steelWheel);
+          const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.43, 10), darkMaterial);
+          hub.rotation.z = Math.PI / 2;
+          hub.position.copy(steelWheel.position);
+          group.add(hub);
+        }
       }
+    }
+
+    if (isE30) {
+      // A visibly mismatched, primer-grey replacement front bumper.
+      const bumper = new THREE.Mesh(
+        new THREE.BoxGeometry(2.16, 0.25, 0.22),
+        new THREE.MeshStandardMaterial({ color: "#777b7d", roughness: 0.9 })
+      );
+      bumper.position.set(0, 0.56, 2.28);
+      group.add(bumper);
+      // Subtle scrape marks on the rear quarter panels.
+      const scrapeMaterial = new THREE.MeshStandardMaterial({ color: "#777879", roughness: 0.96 });
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 3; i++) {
+          const scrape = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.035, 0.34), scrapeMaterial);
+          scrape.position.set(side * 1.055, 0.87 - i * 0.045, -1.72 + i * 0.12);
+          group.add(scrape);
+        }
+      }
+      const rearPlate = new THREE.Mesh(
+        new THREE.BoxGeometry(0.52, 0.18, 0.035),
+        new THREE.MeshStandardMaterial({ color: "#b9b8ad", roughness: 0.72 })
+      );
+      rearPlate.position.set(0, 0.78, -2.29);
+      group.add(rearPlate);
     }
 
     const lights = [];
@@ -454,12 +491,12 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
           headlightMaterial
         );
 
-        headlight.position.set(side * 0.65, 1.05, isCompactHatch ? 2.14 : 2.62);
+        headlight.position.set(side * 0.65, 1.05, isCompactHatch ? 2.14 : isE30 ? 2.28 : 2.62);
         group.add(headlight);
         headlightMeshes.push(headlight);
 
         const light = new THREE.PointLight("#d8efff", 9, 28, 2);
-        light.position.set(side * 0.66, 1.2, isCompactHatch ? 2.3 : 2.8);
+        light.position.set(side * 0.66, 1.2, isCompactHatch ? 2.3 : isE30 ? 2.48 : 2.8);
         light.visible = false;
         group.add(light);
         lights.push(light);
@@ -485,7 +522,7 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
   }
 
   // Player car
-  const playerCar = createCar(playerCarId === "PEUGEOT_206" ? "#899395" : "#0876d1", true, playerCarId);
+  const playerCar = createCar(playerCarId === "BMW_M3_E30" ? "#292b2e" : playerCarId === "PEUGEOT_206" ? "#899395" : "#0876d1", true, playerCarId);
   scene.add(playerCar.group);
 
   // Load the real Nissan 350Z from your GitHub assets folder.

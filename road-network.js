@@ -12,6 +12,8 @@ export async function loadRoadNetwork() {
     throw new Error("No valid OSM road network");
   }
   const segments = [];
+  const cellSize = 180;
+  const cells = new Map();
   for (const road of data.roads) {
     const points = road.points || [];
     const halfWidth = (ROAD_WIDTH[road.type] || 3.8) * 5.0 + 5.5;
@@ -22,15 +24,30 @@ export async function loadRoadNetwork() {
       const dx = bx - ax, dy = by - ay;
       const lengthSquared = dx * dx + dy * dy;
       if (lengthSquared < 1) continue;
-      segments.push({ ax, ay, dx, dy, lengthSquared, halfWidth });
+      const segment = { ax, ay, dx, dy, lengthSquared, halfWidth };
+      segments.push(segment);
+      const minCellX = Math.floor((Math.min(ax, bx) - halfWidth) / cellSize);
+      const maxCellX = Math.floor((Math.max(ax, bx) + halfWidth) / cellSize);
+      const minCellY = Math.floor((Math.min(ay, by) - halfWidth) / cellSize);
+      const maxCellY = Math.floor((Math.max(ay, by) + halfWidth) / cellSize);
+      for (let cx = minCellX; cx <= maxCellX; cx++) {
+        for (let cy = minCellY; cy <= maxCellY; cy++) {
+          const key = cx + ":" + cy;
+          let bucket = cells.get(key);
+          if (!bucket) cells.set(key, bucket = []);
+          bucket.push(segment);
+        }
+      }
     }
   }
   if (!segments.length) throw new Error("OSM road network contains no usable segments");
-  return { segments, area: data.area, counts: data.counts };
+  return { segments, cells, cellSize, area: data.area, counts: data.counts };
 }
 
 export function isOnMappedRoad(network, x, y) {
-  for (const segment of network.segments) {
+  const key = Math.floor(x / network.cellSize) + ":" + Math.floor(y / network.cellSize);
+  const candidates = network.cells.get(key) || [];
+  for (const segment of candidates) {
     const px = x - segment.ax, py = y - segment.ay;
     const t = Math.max(0, Math.min(1,
       (px * segment.dx + py * segment.dy) / segment.lengthSquared

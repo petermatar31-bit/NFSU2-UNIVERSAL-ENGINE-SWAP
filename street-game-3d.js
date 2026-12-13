@@ -64,6 +64,15 @@ export function createStreetRenderer(canvas, traffic) {
   ground.position.set(WORLD_WIDTH / 2, -0.35, WORLD_DEPTH / 2);
   scene.add(ground);
 
+  // Mediterranean Sea to the west, coastal strip and Mount Lebanon foothills inland.
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(150, WORLD_DEPTH + 80),new THREE.MeshStandardMaterial({color:"#174c68",roughness:.28,metalness:.18}));
+  sea.rotation.x=-Math.PI/2; sea.position.set(-72,-.52,WORLD_DEPTH/2); scene.add(sea);
+  const shore = new THREE.Mesh(new THREE.PlaneGeometry(18,WORLD_DEPTH+10),new THREE.MeshStandardMaterial({color:"#b7a17b",roughness:1}));
+  shore.rotation.x=-Math.PI/2; shore.position.set(4,-.46,WORLD_DEPTH/2); scene.add(shore);
+  for(let i=0;i<3;i++){const ridge=new THREE.Mesh(new THREE.ConeGeometry(28+i*9,36+i*12,7),new THREE.MeshStandardMaterial({color:["#777c70","#626d62","#505f58"][i],roughness:1,flatShading:true}));ridge.position.set(405+i*22,15+i*4,55+i*105);ridge.scale.set(1.9,1,2.1);scene.add(ridge);}
+  const coastalRoad=new THREE.Mesh(new THREE.PlaneGeometry(10,WORLD_DEPTH),new THREE.MeshStandardMaterial({color:"#34383a",roughness:.88}));
+  coastalRoad.rotation.x=-Math.PI/2; coastalRoad.position.set(17,-.105,WORLD_DEPTH/2);scene.add(coastalRoad);
+
   // Asphalt
   const asphaltCanvas = document.createElement("canvas");
   asphaltCanvas.width = 256;

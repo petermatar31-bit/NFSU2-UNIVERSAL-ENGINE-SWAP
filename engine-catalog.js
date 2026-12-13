@@ -1,6 +1,15 @@
 // Reference specifications; verify against the exact engine variant before
 // using these values in an in-game physics or sound patch.
 export const ENGINE_CATALOG = {
+  S14B23: {
+    id: "S14B23",
+    name: "BMW S14B23 2.3L naturally aspirated I4",
+    manufacturer: "BMW",
+    horsepower: 195,
+    torqueNm: 230,
+    rpmLimit: 7000,
+    sound: { cylinders: 4, firingRate: 2, lowEnd: 0.35, rasp: 0.72 }
+  },
   S54: {
     id: "S54",
     name: "BMW S54 3.2L I6",

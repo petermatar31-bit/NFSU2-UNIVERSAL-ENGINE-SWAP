@@ -874,6 +874,15 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
         hoodView ? 1.65 : 1.15,
         z + forwardZ * (hoodView ? 24 : 4)
       );
+      // Speed lens and subtle chassis roll make acceleration and drifting
+      // read through the camera, not only through the HUD.
+      const targetFov = (hoodView ? 70 : 68) + Math.min(10, speed * 0.34);
+      if (Math.abs(camera.fov - targetFov) > 0.25) {
+        camera.fov += (targetFov - camera.fov) * 0.12;
+        camera.updateProjectionMatrix();
+      }
+      const lateralRoll = Math.max(-0.045, Math.min(0.045, (player.lateralSpeed || 0) * 0.0022));
+      camera.rotation.z = -lateralRoll;
 
       renderer.render(scene, camera);
     }

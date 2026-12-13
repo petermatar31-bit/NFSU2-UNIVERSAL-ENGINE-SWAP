@@ -1,4 +1,5 @@
 import { createLebanonDistrict } from "./city-world.js";
+import { addOpenStreetMapLayer } from "./lebanon-map-layer.js";
 import * as THREE from "./vendor/three.module.min.js";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js";
 
@@ -105,6 +106,9 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
     color: "#ffffff",
     roughness: 0.95
   });
+
+  const fallbackRoadGroup = new THREE.Group();
+  fallbackRoadGroup.name = "Procedural road-grid fallback";
 
   function addRoad(width, depth, x, z) {
     const material = roadMaterial.clone();

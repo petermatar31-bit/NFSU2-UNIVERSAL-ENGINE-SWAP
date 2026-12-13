@@ -52,6 +52,8 @@ let selectedCarId = DEFAULT_CAR_ID;
 let settings = readSettings();
 let activePanel = "";
 let cameraMode = "chase";
+let currentGear = 1;
+let lastSkidSound = 0;
 let soundPreview = null;
 let lastFrame = 0;
 let simulationAccumulator = 0;
@@ -142,6 +144,7 @@ function update(delta) {
   const engine = currentEngine();
   const output = getEnginePerformance(selectedCarId, engine.id);
   const maxSpeed = 145 + output.horsepower * 0.31;
+  const previousSpeed = Math.abs(player.speed);
   const accelerating = held.has("accelerate");
   const braking = held.has("brake");
   const steering = Number(held.has("right")) - Number(held.has("left"));
@@ -150,6 +153,10 @@ function update(delta) {
   if (braking) player.speed -= (maxSpeed / 2.2) * dt;
   if (!accelerating && !braking) player.speed *= Math.pow(0.984, dt * 60);
   player.speed = Math.max(-65, Math.min(maxSpeed, player.speed));
+  const ratio = Math.abs(player.speed) / Math.max(1, maxSpeed);
+  const nextGear = player.speed < -2 ? -1 : Math.min(6, Math.max(1, Math.floor(ratio * 6) + 1));
+  if (nextGear !== currentGear) { if (soundPreview && nextGear > 0 && currentGear > 0) soundPreview.playEffect("shift", 0.9); currentGear = nextGear; }
+  if (soundPreview && braking && previousSpeed > 35 && Math.abs(player.speed) < previousSpeed - 1.5) soundPreview.playEffect("brake", 0.45);
   player.angle += steering * (0.8 + Math.min(Math.abs(player.speed) / 100, 1.15)) * dt * Math.sign(player.speed || 1);
   const nextX = player.x + Math.cos(player.angle) * player.speed * dt;
   const nextY = player.y + Math.sin(player.angle) * player.speed * dt;
@@ -191,7 +198,13 @@ function frame(time) {
     trafficEnabled: settings.traffic
   });
   updateHud();
-  if (soundPreview) soundPreview.setRpm(900 + Math.min(Math.abs(player.speed) * 16, 5800));
+  if (soundPreview) {
+    const engine = currentEngine();
+    const rpm = 850 + Math.min(Math.abs(player.speed) * (currentGear < 0 ? 19 : 24 / Math.max(1, currentGear)), engine.rpmLimit - 850);
+    soundPreview.setRpm(rpm, held.has("accelerate") ? 1 : 0.18);
+    const now = performance.now();
+    if ((held.has("left") || held.has("right")) && Math.abs(player.speed) > 85 && now - lastSkidSound > 850) { soundPreview.playEffect("skid", Math.min(1, Math.abs(player.speed) / 180)); lastSkidSound = now; }
+  }
   requestAnimationFrame(frame);
 }
 
@@ -348,7 +361,7 @@ document.querySelector("#sound-toggle").addEventListener("click", async event =>
     await soundPreview.start();
     event.currentTarget.textContent = "■";
     event.currentTarget.setAttribute("aria-label", "Stop engine sound");
-    showToast("Synthetic engine audio on.");
+    showToast("Engine, gear shifts and driving effects on.");
   } catch (error) {
     soundPreview = null;
     showToast(error.message);

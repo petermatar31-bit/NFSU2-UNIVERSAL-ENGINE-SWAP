@@ -117,6 +117,64 @@ export async function addOpenStreetMapLayer(scene) {
       layer.add(dashInstances);
     }
 
+    // Coastal-town street furniture, batched into instanced meshes so
+    // the denser real map remains practical on Android GPUs.
+    const poleMaterial = new THREE.MeshStandardMaterial({ color: "#353c40", metalness: 0.72, roughness: 0.42 });
+    const armMaterial = new THREE.MeshStandardMaterial({ color: "#3d4549", metalness: 0.62, roughness: 0.48 });
+    const lampGlowMaterial = new THREE.MeshBasicMaterial({ color: "#ffd99a" });
+    const poleGeometry = new THREE.CylinderGeometry(0.065, 0.105, 6.4, 7);
+    const armGeometry = new THREE.BoxGeometry(1.65, 0.11, 0.13);
+    const glowGeometry = new THREE.BoxGeometry(0.42, 0.1, 0.3);
+    const lampSites = [];
+    for (const road of data.roads) {
+      if (!["primary", "secondary", "tertiary", "residential"].includes(road.type)) continue;
+      for (let i = 1; i < road.points.length; i++) {
+        const a = road.points[i - 1], b = road.points[i];
+        const dx = b.x - a.x, dz = b.z - a.z;
+        const length = Math.hypot(dx, dz);
+        if (length < 24) continue;
+        const angle = Math.atan2(dx, dz);
+        const samples = Math.floor(length / 42);
+        for (let sample = 0; sample < samples; sample++) {
+          const t = (sample + 0.5) / samples;
+          const side = (sample + i) % 2 ? 1 : -1;
+          const halfRoad = (ROAD_WIDTH[road.type] || 3.8) * 0.5;
+          const offset = halfRoad + 2.8;
+          const x = a.x + dx * t + Math.cos(angle) * side * offset;
+          const z = a.z + dz * t - Math.sin(angle) * side * offset;
+          lampSites.push({ x, z, angle, side });
+          if (lampSites.length >= 1800) break;
+        }
+        if (lampSites.length >= 1800) break;
+      }
+      if (lampSites.length >= 1800) break;
+    }
+    if (lampSites.length) {
+      const poles = new THREE.InstancedMesh(poleGeometry, poleMaterial, lampSites.length);
+      const arms = new THREE.InstancedMesh(armGeometry, armMaterial, lampSites.length);
+      const glows = new THREE.InstancedMesh(glowGeometry, lampGlowMaterial, lampSites.length);
+      lampSites.forEach((site, index) => {
+        dummy.position.set(site.x, 3.2, site.z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        poles.setMatrixAt(index, dummy.matrix);
+        const yaw = site.angle + (site.side > 0 ? Math.PI : 0);
+        dummy.position.set(site.x - Math.cos(site.angle) * site.side * 0.72, 6.2, site.z + Math.sin(site.angle) * site.side * 0.72);
+        dummy.rotation.set(0, yaw, 0);
+        dummy.updateMatrix();
+        arms.setMatrixAt(index, dummy.matrix);
+        dummy.position.set(site.x - Math.cos(site.angle) * site.side * 1.42, 6.08, site.z + Math.sin(site.angle) * site.side * 1.42);
+        dummy.rotation.set(0, yaw, 0);
+        dummy.updateMatrix();
+        glows.setMatrixAt(index, dummy.matrix);
+      });
+      poles.instanceMatrix.needsUpdate = true;
+      arms.instanceMatrix.needsUpdate = true;
+      glows.instanceMatrix.needsUpdate = true;
+      layer.add(poles, arms, glows);
+    }
+
     // Merge extruded footprints by material so thousands of buildings do not
     // become thousands of separate mobile-GPU draw calls.
     const mergedParts = buildingMaterials.map(() => []);

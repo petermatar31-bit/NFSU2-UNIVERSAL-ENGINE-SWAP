@@ -23,7 +23,7 @@ use the on-screen steering, brake and accelerator controls.
   facade windows, balconies, shopfronts, rooftop water tanks, solar panels,
   antennas, sidewalks and street trees. Repeated facade windows are GPU-instanced
   to reduce draw calls on mobile devices.
-- Lebanon regional layout: Tripoli/Batroun, Byblos, Jounieh Bay, Beirut/Mar Mikhael, Baabda foothills and Sidon Coast, with a Mediterranean shoreline, coastal boulevard and Mount Lebanon ridge scenery. The in-game Lebanon route panel summarizes the regional run.
+- Lebanon regional setting: Tripoli/Batroun, Byblos, Jounieh Bay, Beirut/Mar Mikhael, Baabda foothills and Sidon Coast. The Sahel Alma–Jounieh road/building layer is now generated from OpenStreetMap ways during the Pages build, projected into the local 3D world, and rendered with instanced road segments and merged building geometry. If the map-data build or fetch fails, the renderer retains the procedural road fallback.
 - Existing road-grid coordinates and free-roam simulation retained.
 - Day/night lighting, traffic, reflective PBR car materials with a captured
   city environment, car paint, engine selection and performance upgrade menus.
@@ -36,7 +36,7 @@ use the on-screen steering, brake and accelerator controls.
 
 ## Engineering status
 
-The 25-chapter/25-event campaign is an expanded content foundation; a verified 50-hour completion time is not yet implemented or measured. The existing checkpoint routes still use a stylized prototype road grid. The city is not yet a 100%-accurate, surveyed Lebanon map: that requires licensed/authoritative geographic road and building datasets, terrain/elevation data, landmark references and extensive location-by-location validation. This is an evolving original browser game, not a one-to-one reproduction of
+The 25-chapter/25-event campaign is an expanded content foundation; a verified 50-hour completion time is not yet implemented or measured. The 3D world now has real OpenStreetMap road geometry and building footprints for the Sahel Alma–Jounieh extract, but this is not yet a complete Lebanon-wide map or a 100%-accurate surveyed reconstruction. Other story destinations and checkpoint routes still need real mapped regional data and route validation: that requires licensed/authoritative geographic road and building datasets, terrain/elevation data, landmark references and extensive location-by-location validation. This is an evolving original browser game, not a one-to-one reproduction of
 Need for Speed Underground 2. The current city is a stylized Lebanon-inspired
 fictional environment, not a surveyed geographic map. The project should use
 original or properly licensed code, models, textures, sounds and other assets;

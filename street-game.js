@@ -67,11 +67,13 @@ if (!localStorage.getItem(STORY_KEY)) {
   saveSettings();
   try { localStorage.setItem(STORY_KEY, "[]"); } catch { /* Campaign still runs for this session. */ }
 }
-// One-time campaign migration: replace the former Peugeot starter with Alfred's E30.
-if (selectedCarId === "PEUGEOT_206") {
+// One-time campaign migration: set Alfred's BMW E30 as the new story starter.
+const E30_STARTER_MIGRATION = "nflrw-e30-starter-migration:v1";
+if (!localStorage.getItem(E30_STARTER_MIGRATION)) {
   selectedCarId = DEFAULT_CAR_ID;
   settings.paint = PAINTS[0].color;
   saveSettings();
+  try { localStorage.setItem(E30_STARTER_MIGRATION, "done"); } catch { /* Starter selection still applies this session. */ }
 }
 let cinemaIndex = 0;
 let cinemaPlaying = false;

@@ -51,6 +51,7 @@ const loadingScreen = document.querySelector("#loading-screen");
 let selectedCarId = DEFAULT_CAR_ID;
 let settings = readSettings();
 let activePanel = "";
+let cameraMode = "chase";
 let soundPreview = null;
 let lastFrame = 0;
 let simulationAccumulator = 0;
@@ -323,6 +324,12 @@ function setTraffic(value) {
 
 document.querySelector("#time-toggle").addEventListener("click", () => setNight(!settings.night));
 document.querySelector("#traffic-toggle").addEventListener("click", () => setTraffic(!settings.traffic));
+document.querySelector("#camera-toggle").addEventListener("click", () => {
+  cameraMode = cameraMode === "chase" ? "hood" : "chase";
+  streetRenderer.setCameraMode(cameraMode);
+  document.querySelector("#camera-toggle").textContent = cameraMode === "chase" ? "CHASE CAM" : "HOOD CAM";
+  showToast(cameraMode === "chase" ? "Chase camera" : "Hood camera");
+});
 document.querySelectorAll("[data-panel]").forEach(button => button.addEventListener("click", () => openPanel(button.dataset.panel)));
 document.querySelector("#close-panel").addEventListener("click", () => {
   shopPanel.hidden = true;
@@ -355,6 +362,11 @@ const keyMap = {
   ArrowRight: "right", KeyD: "right"
 };
 window.addEventListener("keydown", event => {
+  if (event.code === "KeyC") {
+    cameraMode = cameraMode === "chase" ? "hood" : "chase";
+    streetRenderer.setCameraMode(cameraMode);
+    document.querySelector("#camera-toggle").textContent = cameraMode === "chase" ? "CHASE CAM" : "HOOD CAM";
+  }
   const action = keyMap[event.code];
   if (action) {
     event.preventDefault();

@@ -424,24 +424,44 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
 
     const isCompactHatch = carId === "PEUGEOT_206";
     const isE30 = carId === "BMW_M3_E30";
-    const body = new THREE.Mesh(
-      new THREE.BoxGeometry(isCompactHatch ? 1.95 : 2.1, 0.75, isCompactHatch ? 4.25 : isE30 ? 4.55 : 5.2),
-      bodyMaterial
-    );
-
-    body.position.y = 0.85;
+    let bodyGeometry;
+    if (isE30) {
+      // Beveled plan-view shell: squared E30 proportions with tapered
+      // front/rear corners instead of a plain rectangular block.
+      const shell = new THREE.Shape();
+      shell.moveTo(-0.88, -2.24);
+      shell.lineTo(0.88, -2.24);
+      shell.lineTo(1.02, -1.98);
+      shell.lineTo(1.02, 1.82);
+      shell.lineTo(0.88, 2.22);
+      shell.lineTo(-0.88, 2.22);
+      shell.lineTo(-1.02, 1.82);
+      shell.lineTo(-1.02, -1.98);
+      shell.closePath();
+      bodyGeometry = new THREE.ExtrudeGeometry(shell, {
+        depth: 0.72, bevelEnabled: true, bevelSegments: 3,
+        steps: 1, bevelSize: 0.075, bevelThickness: 0.075, curveSegments: 2
+      });
+      bodyGeometry.rotateX(-Math.PI / 2);
+    } else {
+      bodyGeometry = new THREE.BoxGeometry(isCompactHatch ? 1.95 : 2.1, 0.75, isCompactHatch ? 4.25 : 5.2);
+    }
+    const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+    body.position.y = isE30 ? 0.49 : 0.85;
     group.add(body);
 
     const cabin = new THREE.Mesh(
-      new THREE.BoxGeometry(isCompactHatch ? 1.48 : isE30 ? 1.62 : 1.55, isCompactHatch ? 0.9 : 0.85, isCompactHatch ? 2.15 : isE30 ? 2.25 : 2.35),
+      new THREE.BoxGeometry(
+        isCompactHatch ? 1.48 : isE30 ? 1.52 : 1.55,
+        isE30 ? 0.14 : 0.85,
+        isCompactHatch ? 2.15 : isE30 ? 1.72 : 2.35
+      ),
       new THREE.MeshStandardMaterial({
-        color: "#142d3c",
-        metalness: 0.4,
-        roughness: 0.2
+        color: "#10171c", metalness: 0.32, roughness: 0.3
       })
     );
 
-    cabin.position.set(0, 1.55, isCompactHatch ? -0.2 : -0.15);
+    cabin.position.set(0, isE30 ? 2.12 : 1.55, isCompactHatch ? -0.2 : -0.15);
     group.add(cabin);
 
     for (const side of [-1, 1]) {
@@ -464,6 +484,13 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
           hub.rotation.z = Math.PI / 2;
           hub.position.copy(steelWheel.position);
           group.add(hub);
+          const rimLip = new THREE.Mesh(
+            new THREE.TorusGeometry(0.255, 0.025, 7, 20),
+            new THREE.MeshStandardMaterial({ color: "#d2d4d3", metalness: 0.62, roughness: 0.48 })
+          );
+          rimLip.rotation.y = Math.PI / 2;
+          rimLip.position.set(side * 1.305, 0.55, z);
+          group.add(rimLip);
         }
       }
     }
@@ -516,9 +543,15 @@ export function createStreetRenderer(canvas, traffic, playerCarId = "NISSAN_350Z
         addDetail(new THREE.BoxGeometry(0.035, 0.025, 1.0), trim, [side * 0.68, 1.28, 1.53]);
       }
 
-      // E30's upright windscreen and four distinct side-glass panels.
+      // Upright windscreen, rear screen and four separate side-glass panels.
       addDetail(new THREE.BoxGeometry(1.48, 0.62, 0.055), glass, [0, 1.78, 0.88], [-0.42, 0, 0]);
       addDetail(new THREE.BoxGeometry(1.48, 0.55, 0.055), glass, [0, 1.78, -1.15], [0.38, 0, 0]);
+      // Thin black A/B/C pillars make the greenhouse read as a real coupe.
+      for (const side of [-1, 1]) {
+        addDetail(new THREE.BoxGeometry(0.065, 0.68, 0.075), trim, [side * 0.79, 1.79, 0.86], [-0.42, 0, 0]);
+        addDetail(new THREE.BoxGeometry(0.065, 0.62, 0.075), trim, [side * 0.79, 1.78, -1.12], [0.38, 0, 0]);
+        addDetail(new THREE.BoxGeometry(0.055, 0.64, 0.07), trim, [side * 0.84, 1.78, -0.35]);
+      }
       for (const side of [-1, 1]) {
         addDetail(new THREE.BoxGeometry(0.055, 0.58, 0.88), glass, [side * 0.83, 1.78, 0.18]);
         addDetail(new THREE.BoxGeometry(0.055, 0.54, 0.78), glass, [side * 0.83, 1.77, -0.86]);
